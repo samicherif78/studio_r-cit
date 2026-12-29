@@ -15,7 +15,7 @@ const RUES=[
 const AVANT={lieu:'Valle de Chalco',x:72.8,y:90.4,vues:[
  {nom:'Avant',date:'',vue:E+'!4v1798561609428!6m8!1m7!1sv93db-t7Vxnu8J0SC0YRZA!2m2!1d19.25135284801618!2d-98.93719038012192!3f173.47886376787386!4f-5.0873328037531!5f0.7820865974627469',lien:P+'v93db-t7Vxnu8J0SC0YRZA&viewpoint=19.25135284801618,-98.93719038012192&heading=173.48&pitch=-5.09'},
  {nom:'Après',date:'',vue:E+'!4v1798561628234!6m8!1m7!1sksYLF9Tbtxqq4ILEae4uOw!2m2!1d19.25132305434425!2d-98.93718178853034!3f173.47886376787386!4f-5.0873328037531!5f0.7820865974627469',lien:P+'ksYLF9Tbtxqq4ILEae4uOw&viewpoint=19.25132305434425,-98.93718178853034&heading=173.48&pitch=-5.09'}],
- bati:[[1985,8],[2000,22],[2010,27],[2015,37],[2019,52],[2023,57]]};
+ bati:[[1985,21],[2000,25],[2010,40],[2015,57],[2019,57],[2023,58]]};
 const LIGNES=['Logements avec ordinateur','Logements avec voiture','Années d’études'],MEXICO=['52 %','44 %','10,8'];
 const $=i=>document.getElementById(i);let choix='0',lance=false;     // '0', '1', 'deux' ou 'avant'
 const CADRES=[...RUES.map((r,i)=>({vue:r.vue,nom:`${i+1}. ${r.nom}, ${r.lieu}`})),...AVANT.vues.map(v=>({vue:v.vue,nom:v.nom+(v.date?' : '+v.date:'')}))];
