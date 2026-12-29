@@ -17,3 +17,8 @@ Vos captures restent dans le navigateur de cet ordinateur.
 3. Pour que les élèves voient votre frise : placez atelier.json à côté de index.html chez l'hébergeur.
    Toute personne ayant l'adresse du site pourra alors la voir.
    Les modifications des élèves restent sur leur propre appareil.
+
+Préparer une séance
+1. Pour chaque vidéo : « Modifier la consigne », puis choisissez le nombre d'images (0 : sans limite).
+2. Pour donner votre consigne aux élèves, enregistrez atelier.json et placez-le à côté de index.html.
+3. En fin de séance : « Imprimer la fiche ou l'enregistrer en PDF ». Les réponses vides deviennent des lignes à remplir à la main.
