@@ -22,3 +22,9 @@ Préparer une séance
 1. Pour chaque vidéo : « Modifier la consigne », puis choisissez le nombre d'images (0 : sans limite).
 2. Pour donner votre consigne aux élèves, enregistrez atelier.json et placez-le à côté de index.html.
 3. En fin de séance : « Imprimer la fiche ou l'enregistrer en PDF ». Les réponses vides deviennent des lignes à remplir à la main.
+
+Atlas 3D de Mexico
+L'atlas complet est dans le dossier atlas/. Il s'ouvre sans compte, sur ordinateur, tablette et téléphone.
+Adresse directe : https://samicherif78.github.io/studio_r-cit/atlas/
+Une première ouverture charge environ 15 à 20 Mo : en classe, prévoyez une bonne connexion.
+Image satellite : contient des données Copernicus Sentinel modifiées (2024).

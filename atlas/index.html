@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Mexico, atlas 3D d’une mégapole</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Monoton&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--p:rgba(13,25,29,.88);--ink:#f3f6f1;--doux:#b4c4c4;--trait:rgba(243,246,241,.16);--creux:rgba(243,246,241,.09);--vif:#ffb52e;--nuit:#1d1503}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d191d;color:var(--ink);font:500 15px/1.45 Figtree,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;border-radius:12px;padding:0 14px}
+:focus-visible{outline:2px solid var(--vif);outline-offset:2px}a{color:#ffd68a}
+h1,h2,h3{font-weight:600;line-height:1.15;margin:0;letter-spacing:-.01em}p{margin:0}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+
+/* noms sur la carte */
+#noms{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.nom{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;line-height:16px;font-weight:600;color:#fff;text-shadow:0 0 3px #000c,0 0 5px #000a,0 1px 2px #000;will-change:transform;min-height:0;padding:0;border-radius:4px;pointer-events:auto}
+.nom span{display:block;transform:translate(-50%,-150%)}.nom::after{content:"";position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #0d191d}
+.nom.z{font-size:14px}.nom.z::after{width:13px;height:13px;left:-7px;top:-7px;background:var(--vif)}
+.nom.r::after,.nom.l::after,.nom.i::after{display:none}.nom.r,.nom.l{font-style:italic;font-weight:500}.nom.i{pointer-events:none}.nom.i span{background:#0d191d;text-shadow:none;padding:1px 7px;border-radius:9px}
+.carte .nom:not(.i){color:#0d191d;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff,0 0 6px #fff}
+#pt{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #0d191d,inset 0 0 0 2px #0d191d}
+
+/* bandeau haut */
+#haut{position:fixed;z-index:3;top:12px;left:16px;right:12px;display:flex;align-items:flex-start;gap:8px;pointer-events:none}#haut>*{pointer-events:auto}
+#titre{margin-right:auto;pointer-events:none!important;background:var(--p);border-radius:16px;padding:9px 16px 10px}#titre h1{font-size:21px}#hor{font-size:13px;color:var(--doux);font-variant-numeric:tabular-nums}
+.rond{width:46px;height:46px;padding:0;border-radius:50%;background:var(--p);display:grid;place-items:center;font-size:22px;line-height:1}.rond svg{width:24px;height:24px}
+#leg,#info{position:fixed;z-index:2;right:12px;top:70px;width:236px;background:var(--p);border-radius:16px;padding:12px 14px;font-size:13.5px;line-height:1.3}
+#leg{max-height:calc(100% - 150px);overflow:auto}#leg h2{font-size:14px;margin-bottom:7px}#leg .r{display:grid;grid-template-columns:18px 1fr;gap:8px;align-items:center;padding:2.5px 0}#leg i{height:14px;border-radius:3px;box-shadow:inset 0 0 0 1px #ffffff55}#leg small{display:block;color:var(--doux);font-size:13px}
+#leg .sols{border-top:1px solid var(--trait);margin-top:7px;padding-top:6px}
+#info{width:280px}#info h2{font-size:16px;padding-right:36px}#info dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:9px 0 0}#info dt{color:var(--doux)}#info dd{margin:0;text-align:right}.x{position:absolute;right:4px;top:4px;width:44px;padding:0;font-size:22px}body:has(#info:not([hidden])) #leg{display:none}
+#ec{position:fixed;z-index:2;right:12px;bottom:18px;font-size:13px;text-align:right;background:var(--p);padding:4px 9px 8px;border-radius:9px;pointer-events:none}#ec i{display:block;height:7px;border:2px solid #fff;border-top:0;margin:2px 0 0 auto}
+
+/* bas : fiche, panneau, vues, navigation */
+#bas{position:fixed;z-index:4;left:0;right:0;bottom:0;padding:0 20px 18px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}#bas>*{pointer-events:auto}
+#pan,#fiche,#t{width:min(540px,100%);background:var(--p);border-radius:20px;backdrop-filter:blur(16px)}
+#pan{max-height:min(58vh,560px);overflow:auto;padding:16px;overscroll-behavior:contain}#pan h2{font-size:20px;margin-bottom:10px}#pan h3{font-size:15px;margin:18px 0 6px}#pan p{font-size:14.5px;color:var(--doux)}
+.liste{display:grid;gap:2px}.deux{grid-template-columns:repeat(2,minmax(0,1fr))}.liste button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:9px 12px;min-height:48px;width:100%;line-height:1.25}.liste button:hover{background:var(--creux)}.liste button[aria-pressed=true]{background:rgba(255,181,46,.22)}.liste small{color:var(--doux);font-size:13px}
+.ck{display:flex;gap:10px;align-items:center;min-height:42px;cursor:pointer}.ck input{width:20px;height:20px;accent-color:var(--vif);flex:none}
+.champ{display:grid;grid-template-columns:1fr auto;margin-top:8px}.champ input{grid-column:1/-1}input[type=range]{width:100%;height:34px;margin:0;accent-color:var(--vif)}
+details{border-top:1px solid var(--trait);margin-top:12px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}details p{margin:0 0 10px}.lien{display:block;padding:8px 0;line-height:1.3}.lien small{display:block;color:var(--doux);font-size:13px}
+#fiche{padding:14px 16px 0;position:relative;max-height:min(62vh,600px);overflow:auto}#fiche h2{font-size:21px;padding-right:44px;margin-bottom:7px;text-wrap:balance}#fiche p{font-size:15.5px}#fiche .src{font-size:13px;color:var(--doux);margin-top:8px;line-height:1.4}#fiche ol{margin:0;padding-left:20px}#fiche li{margin:7px 0;font-size:15.5px}
+.pied em{font-style:normal}.pied{position:sticky;bottom:0;background:#122227;margin-left:-16px;margin-right:-16px;padding:4px 16px 8px;display:flex;align-items:center;gap:4px;margin-top:6px}.pied span{margin-right:auto;font-size:13px;color:var(--doux)}.go{background:var(--vif);color:var(--nuit);font-weight:600}
+.bar{display:grid;grid-template-columns:116px 1fr 34px;gap:8px;align-items:center;font-size:13.5px;line-height:1.2;margin:4px 0}.bar i{display:block;height:11px;border-radius:0 3px 3px 0;background:var(--vif)}.bar b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.bars{margin-top:10px}.bars small{display:block;color:var(--doux);font-size:13px;margin-bottom:5px}
+.duo{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}.duo th,.duo td{padding:5px 4px;border-bottom:1px solid var(--trait);text-align:right;font-variant-numeric:tabular-nums}.duo th:first-child,.duo td:first-child{text-align:left}.duo td:last-child{color:#ffd68a}.duo thead th{font-size:13px;font-weight:500;color:var(--doux);line-height:1.2;vertical-align:bottom}
+#bas:has(#pan:not([hidden])) #fiche,#bas:has(#t:not([hidden])) #fiche{display:none}
+#t{width:min(720px,100%);padding:14px 18px 10px;display:grid;grid-template-columns:auto 1fr auto;gap:2px 18px;align-items:center}
+#an{font-size:46px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}#kp{display:grid;font-size:14px;color:var(--doux);line-height:1.35}#kp b{color:var(--ink);font-variant-numeric:tabular-nums}
+#fr{grid-column:1/-1;position:relative;height:68px;margin-top:4px}#fr svg{position:absolute;inset:0 0 24px;width:100%;height:44px}#fr input{position:absolute;left:0;right:0;top:27px}#ti span{position:absolute;bottom:-4px;transform:translateX(-50%);font-size:13px;line-height:16px;color:var(--doux);font-variant-numeric:tabular-nums}#ti span:first-child{transform:none;left:0!important}#ti span:last-child{transform:translateX(-100%);left:100%!important}
+#ph{grid-column:1/-1;font-size:14.5px;color:var(--doux);min-height:4.4em;margin-top:8px}#ph b{color:var(--ink);font-weight:600}
+#vues{display:flex;gap:8px;flex-wrap:wrap}.seg{display:flex;background:var(--p);border-radius:24px;padding:3px;gap:1px}.seg button{border-radius:21px;min-height:44px}.seg button[aria-pressed=true]{background:var(--vif);color:var(--nuit);font-weight:600}#st button[aria-pressed=true]{background:var(--ink);color:#0d191d}
+nav{display:flex;background:var(--p);border-radius:18px;padding:4px;max-width:100%}nav button{min-height:46px;padding:0 15px}nav button[aria-expanded=true]{background:rgba(243,246,241,.17)}
+#aide{position:fixed;z-index:5;left:50%;top:14px;transform:translateX(-50%);background:var(--p);border-radius:16px;padding:10px 16px;font-size:14px;text-align:center;width:max-content;max-width:min(480px,calc(100% - 28px))}
+#joy{position:fixed;z-index:3;left:18px;bottom:134px;width:112px;height:112px;border-radius:50%;border:1.5px solid rgba(243,246,241,.45);background:rgba(13,25,29,.3);touch-action:none}#joy i{position:absolute;left:34px;top:34px;width:40px;height:40px;border-radius:50%;background:rgba(243,246,241,.78)}
+
+#obs{position:fixed;z-index:4;left:16px;top:88px;width:320px;background:var(--p);border-radius:18px;padding:13px 16px}#obs h2{font-size:18px;padding-right:40px;margin-bottom:5px}#obs p{margin:0;font-size:15px;line-height:1.45}#obs .src{font-size:13px;color:var(--doux);margin-top:7px}body:not(.immersion) :is(#obs,#imb){display:none}
+/* film, ouverture */
+.bande{position:fixed;left:0;right:0;height:0;background:rgb(0 0 0/.99);transition:height .9s;z-index:5}#b1{top:0}#b2{bottom:0;display:grid;place-items:center;overflow:hidden}
+#b2 p{max-width:900px;padding:0 24px;font-size:clamp(16px,1.6vw,21px);line-height:1.4;text-align:center;transition:opacity .5s;text-wrap:balance}#stop{position:fixed;z-index:6;right:16px;top:14px;background:var(--p)}
+body.film #b1{height:7vh}body.film #b2{height:17vh}body.film :is(#haut,#leg,#info,#ec,#bas),body:has(#in:not(.fin)) :is(#haut,#leg,#info,#ec,#bas,#noms),body.immersion :is(#leg,#info,#st,#ec,.vol){display:none}
+#in{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;justify-content:flex-end;padding:0 clamp(20px,5vw,72px) max(8vh,36px);background:linear-gradient(#0d191d00 25%,#0d191df0 84%),#0d191d;transition:opacity 1s}#in.vu{background:linear-gradient(#0d191d00 28%,#0d191de0 88%)}#in.fin{opacity:0;pointer-events:none}
+#in h1{font:400 clamp(58px,14.5vw,190px)/1 Monoton,Figtree,sans-serif;letter-spacing:0;margin-left:-.04em}#in p{font-size:17px;max-width:34em;margin:14px 0 20px}#dem{display:flex;gap:10px;flex-wrap:wrap}#dem button{min-height:54px;border-radius:28px;padding:0 28px;font-size:17px;font-weight:600;background:var(--ink);color:#0d191d}#dem .go{background:var(--vif)}#in progress{width:min(360px,80vw);height:6px;accent-color:var(--vif)}
+
+@media(max-width:700px){#bas{padding:0 10px 10px;align-items:stretch}nav{justify-content:space-between}nav button{padding:0 9px;font-size:14.5px}#vues{flex-wrap:nowrap;justify-content:space-between;gap:6px}.seg button{padding:0 11px;font-size:14px}#pan{max-height:52vh}#fiche{max-height:48vh}#fiche p,#fiche li{font-size:15px}
+#titre{padding:7px 12px 8px}#titre h1{font-size:18px}.dt{display:none!important}#haut{left:10px;right:10px;top:10px}#leg,#info{right:10px;top:70px}#leg{width:auto;max-width:226px;max-height:38vh}#leg h2{margin:0;min-height:26px;display:flex;align-items:center;gap:6px;cursor:pointer}#leg h2::after{content:"▾";color:var(--doux)}#leg.ouvert h2::after{content:"▴"}#leg:not(.ouvert)>:not(h2){display:none}#leg{padding:7px 12px}
+#ec{bottom:auto;top:74px;right:auto;left:14px}#t{grid-template-columns:auto 1fr auto;padding:12px 14px 8px}#an{font-size:34px}#ti span:nth-child(2),#ti span:nth-child(5){display:none}.pied em{display:none}.pied button{padding:0 11px;white-space:nowrap}.pied span{white-space:nowrap}#ph{min-height:6em}#aide{top:70px}#bas:has(#pan:not([hidden]),#t:not([hidden]),#fiche:not([hidden])) #vues{order:-1}}
+@media(max-width:700px){#obs{left:10px;right:10px;top:70px;width:auto;padding:10px 14px}#obs p{font-size:14.5px}body.immersion:has(#obs:not([hidden])) #aide{display:none}#joy{bottom:142px}}@media(max-height:560px){#pan,#fiche{max-height:46vh}#ph{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><link rel="stylesheet" href="eleve.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head><body>
+<canvas id="c" tabindex="0" aria-label="Vue 3D de Mexico. Glisser pour se déplacer, clic droit pour tourner, molette pour changer d’échelle, clic pour identifier un lieu."></canvas>
+<div id="noms"><div id="pt" hidden></div></div>
+<header id="haut"><div id="titre"><h1>Mexico</h1><div id="hor"></div></div>
+<button class="rond" id="nord" aria-label="Orienter vers le nord"><svg viewBox="0 0 24 24" id="aig"><path d="M12 2l4.500 10h-9z" fill="#ffb52e"/><path d="M12 22l4.500-10h-9z" fill="#f3f6f1"/></svg></button>
+<button class="rond dt vol" id="zp" aria-label="Se rapprocher">+</button><button class="rond dt vol" id="zm" aria-label="S’éloigner">−</button></header>
+<aside id="leg" hidden aria-label="Légende"></aside><section id="info" hidden aria-live="polite"></section>
+<section id="obs" hidden aria-label="À observer"></section><div id="ec"><span></span><i></i></div><div id="aide" hidden role="status"></div><div id="joy" hidden aria-hidden="true"><i></i></div>
+<div id="bas">
+<section id="fiche" hidden aria-live="polite"></section><section id="pan" hidden></section>
+<section id="t" hidden aria-label="Frise chronologique"><div id="an">2019</div><div id="kp"></div><button id="play" class="go">Lecture</button><div id="fr"><svg id="co" preserveAspectRatio="none" aria-hidden="true"></svg><input id="ys" type="range" min="1807" max="2019" step="1" value="2019" aria-label="Année"><div id="ti"></div></div><div id="ph"></div></section>
+<div id="vues"><div class="seg" id="v" role="group" aria-label="Point de vue"><button data-v="2d">2D</button><button data-v="3d">3D</button><button data-v="im">Immersion</button></div><div class="seg" id="st" role="group" aria-label="Rendu"><button data-s="1">Aplats</button><button data-s="0">Réel</button></div><div class="seg" id="imb" role="group" aria-label="Se déplacer"><button id="bp" aria-pressed="false">Promenade</button><button id="bh">Toits</button></div></div>
+<nav aria-label="Atlas"><button data-p="parcours">Parcours</button><button data-p="lieux">Lieux</button><button data-p="cartes">Cartes</button><button data-p="temps">Temps</button><button data-p="outils">Outils</button></nav></div>
+<div class="bande" id="b1"></div><div class="bande" id="b2"><p></p></div><button id="stop" hidden>Quitter le film</button>
+<div id="in"><h1>Mexico</h1><p>Une mégapole de 21 millions d’habitants, sur son relief réel. À lire comme une carte, à survoler, à parcourir au niveau de la rue.</p><progress id="pr" max="1" value="0" aria-label="Chargement"></progress><div id="dem" hidden><button id="d0" class="go">Mode élève<small>Quatre cartes animées</small></button><button id="d1">Mode expert<small>L’atlas complet</small></button><button id="d2">Voir le film</button></div></div>
+<script type="module" src="atlas.js"></script></body></html>
