@@ -1,0 +1,2444 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Studio Récit — Éditeur Interactif</title>
+  <!-- Tailwind CSS pour l'interface d'édition -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Polices Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+  <!-- Leaflet 1.9.4 pour les cartes interactives -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f3f4f6;
+      color: #1f2937;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Éditeur riche */
+    .rich-editor {
+      min-height: 110px;
+      outline: none;
+    }
+    .rich-editor h3 { font-size: 1.15rem; font-weight: 700; margin: 0.6rem 0 0.35rem; }
+    .rich-editor ul { list-style-type: disc; padding-left: 1.5rem; margin: 0.5rem 0; }
+    .rich-editor blockquote {
+      border-left: 3px solid #94a3b8;
+      padding-left: 1rem;
+      font-style: italic;
+      color: #475569;
+      margin: 0.5rem 0;
+    }
+    .rich-editor a { color: #2563eb; text-decoration: underline; }
+
+    /* Drag & Drop */
+    .block-card.dragging { opacity: 0.45; border: 2px dashed #3b82f6; }
+    .block-card.drag-over { border-top: 3px solid #2563eb; }
+
+    /* Hotspots dans l'éditeur */
+    .editor-hotspot-dot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: grab;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+      border: 2px solid #fff;
+      transition: transform 0.15s ease;
+      z-index: 10;
+      user-select: none;
+    }
+    .editor-hotspot-dot:hover { transform: translate(-50%, -50%) scale(1.15); }
+    .editor-hotspot-dot.selected {
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.5), 0 2px 8px rgba(0,0,0,0.4);
+      transform: translate(-50%, -50%) scale(1.2);
+      z-index: 20;
+    }
+
+    @keyframes hotspot-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.75); }
+      70% { box-shadow: 0 0 0 12px rgba(255, 255, 255, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+    }
+
+    #preview-root {
+      min-height: calc(100vh - 57px);
+    }
+  </style>
+  <!-- Styles partagés du lecteur (Aperçu + Export HTML) -->
+  <style id="viewer-shared-styles"></style>
+</head>
+<body class="antialiased">
+
+  <!-- ==================== BARRE SUPÉRIEURE ==================== -->
+  <header class="sticky top-0 z-40 bg-white border-b border-slate-200 px-3 sm:px-5 h-14 flex items-center justify-between gap-2 shadow-sm">
+    <!-- Gauche : Logo & Titre -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0" title="Studio Récit">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+      </div>
+      <span class="hidden sm:inline font-bold text-slate-900 text-sm tracking-tight shrink-0">Studio Récit</span>
+      <span class="hidden sm:inline text-slate-300">/</span>
+      <div class="min-w-0">
+        <input id="project-title-input" type="text" value="Mon récit interactif"
+          class="font-medium text-slate-800 bg-transparent hover:bg-slate-100 focus:bg-white focus:ring-2 focus:ring-slate-300 rounded px-2 py-0.5 text-sm outline-none w-32 sm:w-48 md:w-60 truncate transition"
+          title="Cliquer pour modifier le titre du récit">
+      </div>
+      <span id="project-size-badge" class="hidden lg:inline-flex items-center text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap" title="Taille estimée du projet (auto-sauvegardé)">
+        0 Ko
+      </span>
+    </div>
+
+    <!-- Centre : Bascule Édition / Aperçu -->
+    <div class="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200 shrink-0">
+      <button id="btn-mode-edit" onclick="setAppMode('edit')" class="px-3 py-1 rounded-md text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-white text-slate-900 shadow-sm">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>Édition</span>
+      </button>
+      <button id="btn-mode-preview" onclick="setAppMode('preview')" class="px-3 py-1 rounded-md text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>Aperçu</span>
+      </button>
+    </div>
+
+    <!-- Droite : Style & Fichiers -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="toggleStylePanel()" class="px-2.5 py-1.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg border border-slate-200 flex items-center gap-1.5 transition" title="Style et mise en page">
+        <svg class="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+        <span class="hidden md:inline">Style</span>
+      </button>
+
+      <div class="h-5 w-px bg-slate-200 mx-0.5 hidden sm:block"></div>
+
+      <button onclick="confirmNewProject()" class="p-1.5 sm:px-2.5 sm:py-1.5 text-xs sm:text-sm text-slate-700 hover:bg-slate-100 rounded-lg transition flex items-center gap-1" title="Nouveau projet vierge">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        <span class="hidden xl:inline">Nouveau</span>
+      </button>
+
+      <button onclick="document.getElementById('import-file-input').click()" class="p-1.5 sm:px-2.5 sm:py-1.5 text-xs sm:text-sm text-slate-700 hover:bg-slate-100 rounded-lg transition flex items-center gap-1" title="Ouvrir un projet (.json ou .html exporté)">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span class="hidden xl:inline">Ouvrir</span>
+      </button>
+      <input type="file" id="import-file-input" accept=".json,.html,.htm" class="hidden" onchange="handleImportFile(event)">
+
+      <button onclick="saveProjectJSON()" class="p-1.5 sm:px-2.5 sm:py-1.5 text-xs sm:text-sm text-slate-700 hover:bg-slate-100 rounded-lg transition flex items-center gap-1" title="Sauvegarder le projet (.json)">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span class="hidden xl:inline">Sauvegarder</span>
+      </button>
+
+      <button onclick="exportStandaloneHTML()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-sm transition flex items-center gap-1.5" title="Exporter en page HTML autonome">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span class="hidden sm:inline">Exporter HTML</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== PANNEAU STYLE & MISE EN PAGE ==================== -->
+  <aside id="style-panel" class="fixed top-14 right-0 w-80 max-w-full h-[calc(100vh-3.5rem)] bg-white border-l border-slate-200 shadow-xl z-40 transform translate-x-full transition-transform duration-200 overflow-y-auto p-5">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="font-semibold text-slate-900 text-base">Style & Mise en page</h2>
+      <button onclick="toggleStylePanel()" class="p-1 text-slate-400 hover:text-slate-700 rounded">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="mb-6">
+      <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Thème visuel</label>
+      <div class="grid grid-cols-1 gap-2.5" id="theme-selector-list"></div>
+    </div>
+
+    <div class="mb-6">
+      <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Orientation de lecture</label>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="setOrientation('vertical')" id="orient-vertical" class="p-3 rounded-lg border text-left transition flex flex-col gap-1.5">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 7v10"/><path d="m9 14 3 3 3-3"/></svg>
+          <span class="text-xs font-medium">Vertical</span>
+          <span class="text-[11px] text-slate-500">Scrollytelling fluide</span>
+        </button>
+        <button onclick="setOrientation('horizontal')" id="orient-horizontal" class="p-3 rounded-lg border text-left transition flex flex-col gap-1.5">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12h10"/><path d="m14 9 3 3-3 3"/></svg>
+          <span class="text-xs font-medium">Horizontal</span>
+          <span class="text-[11px] text-slate-500">Diapositives plein écran</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="pt-4 border-t border-slate-200 text-xs text-slate-500 space-y-2">
+      <p><strong>Sauvegarde auto :</strong> Enregistré automatiquement dans votre navigateur.</p>
+      <p><strong>Réédition :</strong> Un fichier HTML exporté peut être réouvert ici via le bouton <em>Ouvrir</em>.</p>
+    </div>
+  </aside>
+
+  <!-- ==================== MODE ÉDITION ==================== -->
+  <main id="editor-view" class="max-w-4xl mx-auto px-3 sm:px-6 py-8 pb-28">
+    <div id="blocks-container" class="space-y-4"></div>
+
+    <div class="mt-8 flex justify-center">
+      <button onclick="openBlockPicker(project.blocks.length)" class="px-5 py-3 bg-white hover:bg-slate-50 text-slate-800 font-medium text-sm rounded-xl border-2 border-dashed border-slate-300 hover:border-slate-400 shadow-sm transition flex items-center gap-2">
+        <svg class="w-5 h-5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        + Ajouter un bloc
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== MODE APERÇU ==================== -->
+  <section id="preview-view" class="hidden">
+    <div id="preview-root"></div>
+  </section>
+
+  <!-- ==================== MODALE : SÉLECTEUR DE BLOCS ==================== -->
+  <div id="block-picker-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeBlockPicker()">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold text-slate-900">Choisir un type de bloc</h3>
+        <button onclick="closeBlockPicker()" class="p-1 text-slate-400 hover:text-slate-700 rounded">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="block-picker-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE DE CONFIRMATION ==================== -->
+  <div id="custom-dialog" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-6">
+      <h3 id="dialog-title" class="text-base font-semibold text-slate-900 mb-2">Confirmation</h3>
+      <p id="dialog-message" class="text-sm text-slate-600 mb-5"></p>
+      <div class="flex justify-end gap-2">
+        <button id="dialog-cancel" class="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition">Annuler</button>
+        <button id="dialog-confirm" class="px-4 py-2 text-sm font-medium bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE DE SAISIE (LIEN) ==================== -->
+  <div id="input-dialog" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-6">
+      <h3 id="input-dialog-title" class="text-base font-semibold text-slate-900 mb-2">Insérer un lien</h3>
+      <input id="input-dialog-field" type="url" placeholder="https://..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg mb-4 outline-none focus:ring-2 focus:ring-slate-900/20">
+      <div class="flex justify-end gap-2">
+        <button id="input-dialog-cancel" class="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition">Annuler</button>
+        <button id="input-dialog-confirm" class="px-4 py-2 text-sm font-medium bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition">Insérer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /* =========================================================================
+       1. CONSTANTES, ICÔNES SVG ET DÉMONSTRATION PRÉCHARGÉE
+       ========================================================================= */
+    const STORAGE_KEY = 'studio_recit_project_v2';
+
+    const THEMES = {
+      editorial: { name: 'Éditorial', desc: 'Crème, serif élégante, bordeaux', previewBg: '#FAF7F2', previewAccent: '#881337' },
+      moderne:   { name: 'Moderne', desc: 'Blanc épuré, sans-serif, bleu', previewBg: '#FFFFFF', previewAccent: '#2563EB' },
+      cinema:    { name: 'Sombre Cinéma', desc: 'Anthracite profond, accent doré', previewBg: '#111318', previewAccent: '#D4AF37' },
+      carto:     { name: 'Terre & Carto', desc: 'Sable clair, vert forêt', previewBg: '#F4F1EA', previewAccent: '#2D5A27' }
+    };
+
+    const HOTSPOT_ICONS = {
+      number: '1',
+      plus: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+      info: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+      eye:  '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+      play: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+      sound:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
+      pin:  '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>'
+    };
+
+    const BLOCK_TYPES = [
+      { type: 'cover', label: 'Titre / Couverture', desc: 'Surtitre, titre, sous-titre et image de fond', icon: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="9" y1="16" x2="15" y2="16"/></svg>' },
+      { type: 'text', label: 'Texte', desc: 'Paragraphes mis en forme, listes, citations, liens', icon: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>' },
+      { type: 'image', label: 'Image', desc: 'Photo avec légende, crédit et zoom', icon: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>' },
+      { type: 'video', label: 'Vidéo (Façade propre)', desc: 'YouTube, Vimeo ou MP4 embarqué sur place', icon: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><polygon points="10 9 15 12 10 15 10 9"/></svg>' },
+      { type: 'slideshow', label: 'Diaporama / Pile', desc: 'Carrousel ou pile de cartes façon Sway', icon: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="16" height="12" rx="2"/><path d="M22 8v10a2 2 0 0 1-2 2H6"/></svg>' },
+      { type: 'compare', label: 'Comparateur Avant / Après', desc: 'Deux images avec curseur glissant', icon: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><polyline points="9 9 6 12 9 15"/><polyline points="15 9 18 12 15 15"/></svg>' },
+      { type: 'audio', label: 'Audio / Son', desc: 'Lecteur audio esthétique avec description', icon: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' },
+      { type: 'interactive-image', label: 'Image interactive (Genially)', desc: 'Points cliquables avec texte, audio ou vidéo', icon: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>' },
+      { type: 'map', label: 'Carte interactive (Leaflet)', desc: 'Marqueurs géographiques à fiches riches', icon: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>' },
+      { type: 'embed', label: 'Intégration externe', desc: 'Code iframe libre ou URL à embarquer', icon: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>' }
+    ];
+
+    // Visuels SVG embarqués (100 % autonomes, zéro image cassée hors ligne)
+    const svgUri = (svg) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+
+    const DEMO_COVER_SVG = svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><defs><linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#1e293b"/><stop offset="50%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g1)"/><circle cx="1280" cy="230" r="310" fill="#d4af37" opacity="0.1"/><circle cx="280" cy="720" r="380" fill="#94a3b8" opacity="0.08"/><path d="M0 680 Q 420 550 820 660 T 1600 590 L 1600 900 L 0 900 Z" fill="#ffffff" opacity="0.05"/></svg>`);
+
+    const DEMO_VIDEO_COVER_SVG = svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"><defs><linearGradient id="gv" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0f172a"/><stop offset="60%" stop-color="#1e3a5f"/><stop offset="100%" stop-color="#312e81"/></linearGradient></defs><rect width="1280" height="720" fill="url(#gv)"/><circle cx="640" cy="360" r="240" fill="#ffffff" opacity="0.04"/><circle cx="640" cy="360" r="150" fill="#ffffff" opacity="0.05"/><text x="640" y="610" text-anchor="middle" font-family="sans-serif" font-size="24" letter-spacing="3" fill="#cbd5e1" opacity="0.85">APERÇU VIDÉO PROPRE — LECTURE SUR PLACE</text></svg>`);
+
+    const DEMO_PLAN_SVG = svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680"><rect width="1200" height="680" fill="#f8fafc"/><g stroke="#e2e8f0" stroke-width="1"><line x1="0" y1="170" x2="1200" y2="170"/><line x1="0" y1="340" x2="1200" y2="340"/><line x1="0" y1="510" x2="1200" y2="510"/><line x1="300" y1="0" x2="300" y2="680"/><line x1="600" y1="0" x2="600" y2="680"/><line x1="900" y1="0" x2="900" y2="680"/></g><rect x="120" y="130" width="960" height="420" rx="18" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/><rect x="160" y="170" width="380" height="340" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/><text x="350" y="348" text-anchor="middle" font-family="sans-serif" font-size="21" font-weight="600" fill="#475569">AILE OUEST — ARCHIVES</text><rect x="580" y="170" width="460" height="155" rx="10" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="2"/><text x="810" y="255" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="600" fill="#065f46">GALERIE PANORAMIQUE</text><rect x="580" y="355" width="460" height="155" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/><text x="810" y="440" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="600" fill="#1e40af">AUDITORIUM &amp; PROJECTION</text><text x="600" y="88" text-anchor="middle" font-family="sans-serif" font-size="25" font-weight="700" fill="#1e293b">PLAN INTERACTIF DU DOMAINE</text></svg>`);
+
+    const DEMO_SLIDE_1 = svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650"><rect width="1000" height="650" fill="#1e293b"/><circle cx="500" cy="300" r="180" fill="#38bdf8" opacity="0.2"/><text x="500" y="325" text-anchor="middle" font-family="sans-serif" font-size="36" font-weight="700" fill="#f8fafc">Étape 1 — Observation</text></svg>`);
+    const DEMO_SLIDE_2 = svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650"><rect width="1000" height="650" fill="#14532d"/><circle cx="500" cy="300" r="180" fill="#4ade80" opacity="0.2"/><text x="500" y="325" text-anchor="middle" font-family="sans-serif" font-size="36" font-weight="700" fill="#f0fdf4">Étape 2 — Analyse</text></svg>`);
+    const DEMO_SLIDE_3 = svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650"><rect width="1000" height="650" fill="#4c1d95"/><circle cx="500" cy="300" r="180" fill="#c084fc" opacity="0.2"/><text x="500" y="325" text-anchor="middle" font-family="sans-serif" font-size="36" font-weight="700" fill="#faf5ff">Étape 3 — Restitution</text></svg>`);
+
+    const DEMO_BEFORE_SVG = svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680"><rect width="1200" height="680" fill="#e7e5e4"/><path d="M0 460 Q 300 380 600 440 T 1200 420 L 1200 680 L 0 680 Z" fill="#a8a29e"/><rect x="420" y="260" width="360" height="200" fill="#78716c"/><text x="600" y="160" text-anchor="middle" font-family="serif" font-size="38" fill="#44403c">ÉTAT HISTORIQUE (1920)</text></svg>`);
+    const DEMO_AFTER_SVG  = svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680"><rect width="1200" height="680" fill="#dbeafe"/><path d="M0 460 Q 300 380 600 440 T 1200 420 L 1200 680 L 0 680 Z" fill="#22c55e"/><rect x="420" y="240" width="360" height="220" rx="8" fill="#1d4ed8"/><text x="600" y="160" text-anchor="middle" font-family="sans-serif" font-size="38" font-weight="700" fill="#1e3a8a">ÉTAT RÉNOVÉ (AUJOURD’HUI)</text></svg>`);
+
+    function createDemoProject() {
+      return {
+        title: 'Exploration Interactive — Démonstration',
+        theme: 'editorial',
+        orientation: 'vertical',
+        blocks: [
+          {
+            id: uid(),
+            type: 'cover',
+            collapsed: false,
+            data: {
+              kicker: 'DOSSIER MULTIMÉDIA AUTONOME',
+              title: 'Récit, Vidéo & Cartographie Interactive',
+              subtitle: 'Un exemple complet combinant narration fluide façon Sway, vidéo embarquée propre et points cliquables façon Genially.',
+              image: DEMO_COVER_SVG,
+              overlayOpacity: 0.35,
+              align: 'center'
+            }
+          },
+          {
+            id: uid(),
+            type: 'video',
+            collapsed: false,
+            data: {
+              title: 'Vidéo embarquée à façade propre',
+              src: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+              poster: DEMO_VIDEO_COVER_SVG,
+              caption: 'Un clic sur le bouton lecture lance la vidéo YouTube directement sur place dans ce cadre, sans quitter la page ni afficher l’écran YouTube avant le clic.'
+            }
+          },
+          {
+            id: uid(),
+            type: 'interactive-image',
+            collapsed: false,
+            data: {
+              title: 'Plan interactif du domaine',
+              caption: 'Cliquez sur les 3 points lumineux pour explorer chaque espace (texte, lien ou vidéo embarquée dans la fiche).',
+              image: DEMO_PLAN_SVG,
+              hotspots: [
+                {
+                  id: uid(),
+                  x: 29,
+                  y: 50,
+                  title: 'Aile Ouest — Salle des Archives',
+                  description: 'Cet espace regroupe les fonds documentaires, photographies anciennes et relevés topographiques numérisés.',
+                  image: '',
+                  audio: '',
+                  videoUrl: '',
+                  videoPoster: '',
+                  linkText: 'Consulter la fiche Wikipédia',
+                  linkUrl: 'https://fr.wikipedia.org/wiki/Archives',
+                  color: '#881337',
+                  icon: 'number'
+                },
+                {
+                  id: uid(),
+                  x: 68,
+                  y: 36,
+                  title: 'Galerie Panoramique',
+                  description: 'Espace d’exposition lumineux conçu pour accueillir des dispositifs multimédias et des maquettes interactives.',
+                  image: '',
+                  audio: '',
+                  videoUrl: '',
+                  videoPoster: '',
+                  linkText: '',
+                  linkUrl: '',
+                  color: '#0f766e',
+                  icon: 'eye'
+                },
+                {
+                  id: uid(),
+                  x: 68,
+                  y: 63,
+                  title: 'Auditorium & Projection',
+                  description: 'Cette fiche intègre une vidéo embarquée directement lisible sur place dans la fenêtre contextuelle.',
+                  image: '',
+                  audio: '',
+                  videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+                  videoPoster: DEMO_VIDEO_COVER_SVG,
+                  linkText: '',
+                  linkUrl: '',
+                  color: '#1d4ed8',
+                  icon: 'play'
+                }
+              ]
+            }
+          },
+          {
+            id: uid(),
+            type: 'slideshow',
+            collapsed: false,
+            data: {
+              title: 'Pile de cartes façon Sway',
+              mode: 'stack',
+              slides: [
+                { id: uid(), image: DEMO_SLIDE_1, caption: 'Première étape : repérage sur le terrain' },
+                { id: uid(), image: DEMO_SLIDE_2, caption: 'Deuxième étape : mise en perspective documentaire' },
+                { id: uid(), image: DEMO_SLIDE_3, caption: 'Troisième étape : publication interactive autonome' }
+              ]
+            }
+          },
+          {
+            id: uid(),
+            type: 'compare',
+            collapsed: false,
+            data: {
+              title: 'Évolution du site (Avant / Après)',
+              beforeImage: DEMO_BEFORE_SVG,
+              afterImage: DEMO_AFTER_SVG,
+              beforeLabel: '1920',
+              afterLabel: 'Aujourd’hui'
+            }
+          },
+          {
+            id: uid(),
+            type: 'map',
+            collapsed: false,
+            data: {
+              title: 'Carte interactive — Versailles & Paris',
+              basemap: 'positron',
+              center: [48.83, 2.24],
+              zoom: 11,
+              markers: [
+                {
+                  id: uid(),
+                  lat: 48.8049,
+                  lng: 2.1204,
+                  title: 'Domaine de Versailles',
+                  description: 'Point de départ du parcours patrimonial et architectural.',
+                  image: '',
+                  audio: '',
+                  videoUrl: '',
+                  videoPoster: '',
+                  linkText: '',
+                  linkUrl: '',
+                  color: '#881337'
+                },
+                {
+                  id: uid(),
+                  lat: 48.8566,
+                  lng: 2.3522,
+                  title: 'Paris — Centre historique',
+                  description: 'Seconde étape du récit cartographique avec fiche enrichie.',
+                  image: '',
+                  audio: '',
+                  videoUrl: '',
+                  videoPoster: '',
+                  linkText: '',
+                  linkUrl: '',
+                  color: '#2563eb'
+                }
+              ]
+            }
+          }
+        ]
+      };
+    }
+
+    /* =========================================================================
+       2. UTILITAIRES VIDÉO (DETECTION SOURCE + MINIATURE + EMBED)
+       ========================================================================= */
+    function parseVideoSource(url) {
+      if (!url) return { type: 'none', id: null, label: 'Aucune source' };
+      const u = url.trim();
+      if (u.startsWith('data:video')) {
+        return { type: 'local', id: null, label: 'Fichier local', url: u };
+      }
+      // YouTube (watch, youtu.be, shorts, embed)
+      const yt = u.match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      if (yt) {
+        return {
+          type: 'youtube',
+          id: yt[1],
+          label: 'YouTube',
+          thumbMax: `https://i.ytimg.com/vi/${yt[1]}/maxresdefault.jpg`,
+          thumbHq: `https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg`,
+          embedUrl: `https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1&rel=0&playsinline=1`
+        };
+      }
+      // Vimeo
+      const vm = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+      if (vm) {
+        return {
+          type: 'vimeo',
+          id: vm[1],
+          label: 'Vimeo',
+          embedUrl: `https://player.vimeo.com/video/${vm[1]}?autoplay=1`
+        };
+      }
+      // Vidéo directe (.mp4, .webm, .ogg)
+      if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(u)) {
+        return { type: 'direct', id: null, label: 'Vidéo directe', url: u };
+      }
+      return { type: 'unknown', id: null, label: 'Lien externe', url: u };
+    }
+
+    /* =========================================================================
+       3. ÉTAT & UTILITAIRES GÉNÉRAUX
+       ========================================================================= */
+    let project = null;
+    let appMode = 'edit';
+    let insertBlockIndex = 0;
+    let selectedHotspotMap = {};
+    let selectedMarkerMap = {};
+    let editorLeafletInstances = {};
+    let dragSrcIndex = null;
+    let savedSelectionRange = null;
+
+    function uid() {
+      return 'id_' + Math.random().toString(36).slice(2, 10);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-red-600' : (type === 'success' ? 'bg-emerald-700' : 'bg-slate-900');
+      el.className = `${bg} text-white text-xs sm:text-sm px-4 py-2.5 rounded-lg shadow-lg pointer-events-auto transition-all duration-200 opacity-0 translate-y-2`;
+      el.textContent = msg;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    function showConfirm(title, message, onConfirm) {
+      const dialog = document.getElementById('custom-dialog');
+      document.getElementById('dialog-title').textContent = title;
+      document.getElementById('dialog-message').textContent = message;
+      dialog.classList.remove('hidden');
+
+      const btnCancel = document.getElementById('dialog-cancel');
+      const btnConfirm = document.getElementById('dialog-confirm');
+      const cleanup = () => {
+        dialog.classList.add('hidden');
+        btnCancel.onclick = null;
+        btnConfirm.onclick = null;
+      };
+      btnCancel.onclick = cleanup;
+      btnConfirm.onclick = () => { cleanup(); onConfirm(); };
+    }
+
+    function showInputDialog(title, defaultValue, onConfirm) {
+      const dialog = document.getElementById('input-dialog');
+      const field = document.getElementById('input-dialog-field');
+      document.getElementById('input-dialog-title').textContent = title;
+      field.value = defaultValue || '';
+      dialog.classList.remove('hidden');
+      setTimeout(() => field.focus(), 50);
+
+      const btnCancel = document.getElementById('input-dialog-cancel');
+      const btnConfirm = document.getElementById('input-dialog-confirm');
+      const cleanup = () => {
+        dialog.classList.add('hidden');
+        btnCancel.onclick = null;
+        btnConfirm.onclick = null;
+      };
+      btnCancel.onclick = cleanup;
+      btnConfirm.onclick = () => {
+        const val = field.value.trim();
+        cleanup();
+        if (val) onConfirm(val);
+      };
+    }
+
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith('image/')) return reject(new Error('Image invalide'));
+        if (file.type === 'image/svg+xml') {
+          const r = new FileReader();
+          r.onload = e => resolve(e.target.result);
+          r.onerror = reject;
+          r.readAsDataURL(file);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 1600;
+            let w = img.width, h = img.height;
+            if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.82));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function readMediaFileAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function saveToLocalStorage() {
+      try {
+        const json = JSON.stringify(project);
+        const bytes = new Blob([json]).size;
+        const badge = document.getElementById('project-size-badge');
+        if (badge) {
+          badge.textContent = bytes < 1024 * 1024
+            ? Math.max(1, Math.round(bytes / 1024)) + ' Ko'
+            : (bytes / (1024 * 1024)).toFixed(2) + ' Mo';
+        }
+        localStorage.setItem(STORAGE_KEY, json);
+      } catch (e) {
+        showToast('Stockage local plein (médias volumineux). Pensez à sauvegarder en .json.', 'error');
+      }
+    }
+
+    function slugify(str) {
+      return (str || 'presentation')
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'presentation';
+    }
+
+    /* =========================================================================
+       4. INITIALISATION & GESTION FICHIERS
+       ========================================================================= */
+    function initApp() {
+      document.getElementById('viewer-shared-styles').textContent = getViewerCSS();
+
+      // Charger le moteur de lecture dès le démarrage (utile aussi pour "Tester ici" dans l'éditeur)
+      const script = document.createElement('script');
+      script.textContent = getViewerScriptBody();
+      document.body.appendChild(script);
+
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        project = saved ? JSON.parse(saved) : createDemoProject();
+      } catch (e) {
+        project = createDemoProject();
+      }
+
+      const titleInput = document.getElementById('project-title-input');
+      titleInput.value = project.title || 'Mon récit interactif';
+      titleInput.addEventListener('input', e => {
+        project.title = e.target.value;
+        saveToLocalStorage();
+      });
+
+      renderStylePanel();
+      renderBlockPickerGrid();
+      renderEditor();
+      saveToLocalStorage();
+    }
+
+    function setAppMode(mode) {
+      appMode = mode;
+      const btnEdit = document.getElementById('btn-mode-edit');
+      const btnPreview = document.getElementById('btn-mode-preview');
+      const editView = document.getElementById('editor-view');
+      const previewView = document.getElementById('preview-view');
+
+      if (mode === 'edit') {
+        btnEdit.className = 'px-3 py-1 rounded-md text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-white text-slate-900 shadow-sm';
+        btnPreview.className = 'px-3 py-1 rounded-md text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+        editView.classList.remove('hidden');
+        previewView.classList.add('hidden');
+        renderEditor();
+      } else {
+        btnPreview.className = 'px-3 py-1 rounded-md text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-white text-slate-900 shadow-sm';
+        btnEdit.className = 'px-3 py-1 rounded-md text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+        editView.classList.add('hidden');
+        previewView.classList.remove('hidden');
+        window.mountStudioRecitViewer(document.getElementById('preview-root'), project);
+      }
+    }
+
+    function toggleStylePanel() {
+      document.getElementById('style-panel').classList.toggle('translate-x-full');
+    }
+
+    function renderStylePanel() {
+      const list = document.getElementById('theme-selector-list');
+      list.innerHTML = Object.entries(THEMES).map(([key, t]) => {
+        const active = project.theme === key;
+        return `
+          <button onclick="setTheme('${key}')" class="p-3 rounded-xl border text-left transition flex items-center gap-3 ${active ? 'border-slate-900 ring-2 ring-slate-900/10 bg-slate-50' : 'border-slate-200 hover:border-slate-300'}">
+            <div class="w-10 h-10 rounded-lg border border-slate-300 shrink-0 flex items-center justify-center" style="background:${t.previewBg}">
+              <span class="w-4 h-4 rounded-full" style="background:${t.previewAccent}"></span>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-slate-900">${t.name}</div>
+              <div class="text-xs text-slate-500">${t.desc}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('orient-vertical').className = `p-3 rounded-lg border text-left transition flex flex-col gap-1.5 ${project.orientation === 'vertical' ? 'border-slate-900 bg-slate-50 ring-2 ring-slate-900/10' : 'border-slate-200 hover:border-slate-300'}`;
+      document.getElementById('orient-horizontal').className = `p-3 rounded-lg border text-left transition flex flex-col gap-1.5 ${project.orientation === 'horizontal' ? 'border-slate-900 bg-slate-50 ring-2 ring-slate-900/10' : 'border-slate-200 hover:border-slate-300'}`;
+    }
+
+    function setTheme(themeKey) {
+      project.theme = themeKey;
+      saveToLocalStorage();
+      renderStylePanel();
+      if (appMode === 'preview') window.mountStudioRecitViewer(document.getElementById('preview-root'), project);
+    }
+
+    function setOrientation(orient) {
+      project.orientation = orient;
+      saveToLocalStorage();
+      renderStylePanel();
+      if (appMode === 'preview') window.mountStudioRecitViewer(document.getElementById('preview-root'), project);
+    }
+
+    function confirmNewProject() {
+      showConfirm('Nouveau projet vierge', 'Voulez-vous réinitialiser l’éditeur avec un projet vide ?', () => {
+        project = {
+          title: 'Nouveau récit interactif',
+          theme: 'moderne',
+          orientation: 'vertical',
+          blocks: [createDefaultBlock('cover')]
+        };
+        document.getElementById('project-title-input').value = project.title;
+        saveToLocalStorage();
+        renderStylePanel();
+        setAppMode('edit');
+        showToast('Nouveau projet créé', 'success');
+      });
+    }
+
+    function saveProjectJSON() {
+      const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = slugify(project.title) + '.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Projet sauvegardé (.json)', 'success');
+    }
+
+    function handleImportFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const content = e.target.result;
+          let parsed = null;
+          if (file.name.toLowerCase().endsWith('.json')) {
+            parsed = JSON.parse(content);
+          } else {
+            const doc = new DOMParser().parseFromString(content, 'text/html');
+            const scriptEl = doc.getElementById('studio-recit-data') || doc.getElementById('project-data');
+            if (!scriptEl) throw new Error('Aucune donnée Studio Récit trouvée dans ce fichier HTML.');
+            parsed = JSON.parse(scriptEl.textContent);
+          }
+          if (!parsed || !Array.isArray(parsed.blocks)) throw new Error('Format de projet invalide.');
+          project = parsed;
+          document.getElementById('project-title-input').value = project.title || 'Projet importé';
+          saveToLocalStorage();
+          renderStylePanel();
+          setAppMode('edit');
+          showToast('Projet ouvert avec succès', 'success');
+        } catch (err) {
+          showToast('Erreur d’import : ' + err.message, 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* =========================================================================
+       5. CATALOGUE & CRUD DES BLOCS
+       ========================================================================= */
+    function renderBlockPickerGrid() {
+      document.getElementById('block-picker-grid').innerHTML = BLOCK_TYPES.map(b => `
+        <button onclick="addBlock('${b.type}')" class="p-3.5 rounded-xl border border-slate-200 hover:border-slate-900 hover:bg-slate-50 text-left transition flex items-start gap-3 group">
+          <div class="p-2 rounded-lg bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white transition shrink-0">
+            ${b.icon}
+          </div>
+          <div>
+            <div class="text-sm font-semibold text-slate-900">${b.label}</div>
+            <div class="text-xs text-slate-500 mt-0.5">${b.desc}</div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function openBlockPicker(index) {
+      insertBlockIndex = index;
+      document.getElementById('block-picker-modal').classList.remove('hidden');
+    }
+
+    function closeBlockPicker() {
+      document.getElementById('block-picker-modal').classList.add('hidden');
+    }
+
+    function createDefaultBlock(type) {
+      const id = uid();
+      switch (type) {
+        case 'cover':
+          return { id, type, collapsed: false, data: { kicker: '', title: 'Titre de la section', subtitle: 'Sous-titre ou introduction courte', image: '', overlayOpacity: 0.45, align: 'center' } };
+        case 'text':
+          return { id, type, collapsed: false, data: { title: '', layout: 'reading', html: '<p>Rédigez votre texte ici. Vous pouvez mettre en forme des passages en <strong>gras</strong>, en <em>italique</em> ou ajouter des liens.</p>' } };
+        case 'image':
+          return { id, type, collapsed: false, data: { image: '', caption: '', credit: '', style: 'normal' } };
+        case 'video':
+          return { id, type, collapsed: false, data: { title: 'Vidéo', src: '', poster: '', caption: '' } };
+        case 'slideshow':
+          return { id, type, collapsed: false, data: { title: 'Galerie', mode: 'carousel', slides: [] } };
+        case 'compare':
+          return { id, type, collapsed: false, data: { title: 'Avant / Après', beforeImage: '', afterImage: '', beforeLabel: 'Avant', afterLabel: 'Après' } };
+        case 'audio':
+          return { id, type, collapsed: false, data: { title: 'Document sonore', src: '', description: '' } };
+        case 'interactive-image':
+          return { id, type, collapsed: false, data: { title: 'Image interactive', caption: '', image: '', hotspots: [] } };
+        case 'map':
+          return { id, type, collapsed: false, data: { title: 'Carte interactive', basemap: 'positron', center: [48.83, 2.24], zoom: 11, markers: [] } };
+        case 'embed':
+          return { id, type, collapsed: false, data: { title: 'Intégration externe', code: '', height: 420, caption: '' } };
+        default:
+          return { id, type: 'text', collapsed: false, data: { title: '', layout: 'reading', html: '' } };
+      }
+    }
+
+    function addBlock(type) {
+      project.blocks.splice(insertBlockIndex, 0, createDefaultBlock(type));
+      closeBlockPicker();
+      saveToLocalStorage();
+      renderEditor();
+    }
+
+    function moveBlock(index, dir) {
+      const target = index + dir;
+      if (target < 0 || target >= project.blocks.length) return;
+      const [item] = project.blocks.splice(index, 1);
+      project.blocks.splice(target, 0, item);
+      saveToLocalStorage();
+      renderEditor();
+    }
+
+    function duplicateBlock(index) {
+      const clone = JSON.parse(JSON.stringify(project.blocks[index]));
+      clone.id = uid();
+      project.blocks.splice(index + 1, 0, clone);
+      saveToLocalStorage();
+      renderEditor();
+      showToast('Bloc dupliqué');
+    }
+
+    function toggleCollapseBlock(index) {
+      project.blocks[index].collapsed = !project.blocks[index].collapsed;
+      saveToLocalStorage();
+      renderEditor();
+    }
+
+    function deleteBlock(index) {
+      showConfirm('Supprimer ce bloc ?', 'Cette action retirera définitivement ce bloc du scénario.', () => {
+        project.blocks.splice(index, 1);
+        saveToLocalStorage();
+        renderEditor();
+      });
+    }
+
+    function getBlockMeta(type) {
+      return BLOCK_TYPES.find(b => b.type === type) || { label: type, icon: '' };
+    }
+
+    /* =========================================================================
+       6. RENDU DE L'ÉDITEUR
+       ========================================================================= */
+    function renderEditor() {
+      Object.values(editorLeafletInstances).forEach(inst => {
+        try { inst.map.remove(); } catch (e) {}
+      });
+      editorLeafletInstances = {};
+
+      const container = document.getElementById('blocks-container');
+      if (project.blocks.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">Votre scénario est vide. Cliquez sur <strong>+ Ajouter un bloc</strong> pour commencer.</div>`;
+        return;
+      }
+
+      container.innerHTML = project.blocks.map((block, idx) => {
+        const meta = getBlockMeta(block.type);
+        const summary = block.data.title || meta.label;
+        return `
+          <div class="relative group">
+            <div class="flex justify-center -mb-2 pb-1 opacity-0 group-hover:opacity-100 transition">
+              <button onclick="openBlockPicker(${idx})" class="text-[11px] font-medium text-slate-500 hover:text-slate-900 bg-white border border-slate-200 hover:border-slate-400 rounded-full px-2.5 py-0.5 shadow-xs flex items-center gap-1">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Insérer ici
+              </button>
+            </div>
+
+            <div class="block-card bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden transition"
+                 draggable="true" data-index="${idx}"
+                 ondragstart="onBlockDragStart(event, ${idx})"
+                 ondragover="onBlockDragOver(event)"
+                 ondragleave="onBlockDragLeave(event)"
+                 ondrop="onBlockDrop(event, ${idx})"
+                 ondragend="onBlockDragEnd(event)">
+
+              <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="cursor-grab text-slate-400 hover:text-slate-700" title="Glisser pour réorganiser">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                  </span>
+                  <span class="text-slate-600 shrink-0">${meta.icon}</span>
+                  <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 shrink-0">${meta.label}</span>
+                  ${block.collapsed ? `<span class="text-xs text-slate-700 truncate font-medium">— ${escapeHtml(summary)}</span>` : ''}
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="moveBlock(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 rounded disabled:opacity-30" title="Monter">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+                  </button>
+                  <button onclick="moveBlock(${idx}, 1)" ${idx === project.blocks.length - 1 ? 'disabled' : ''} class="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 rounded disabled:opacity-30" title="Descendre">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  <button onclick="duplicateBlock(${idx})" class="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 rounded" title="Dupliquer">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  </button>
+                  <button onclick="toggleCollapseBlock(${idx})" class="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 rounded" title="${block.collapsed ? 'Déplier' : 'Replier'}">
+                    <svg class="w-4 h-4 transition-transform ${block.collapsed ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+                  </button>
+                  <button onclick="deleteBlock(${idx})" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded" title="Supprimer">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              ${block.collapsed ? '' : `<div class="p-4 sm:p-5">${renderBlockEditorBody(block, idx)}</div>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Initialiser les cartes Leaflet et les façades vidéo de test dans l'éditeur
+      project.blocks.forEach((block, idx) => {
+        if (block.collapsed) return;
+        if (block.type === 'map') initEditorLeafletMap(block, idx);
+        if (block.type === 'video' && window.initVideoFacadesInElement) {
+          const el = document.getElementById('editor-video-preview-' + block.id);
+          if (el) window.initVideoFacadesInElement(el);
+        }
+      });
+    }
+
+    function renderBlockEditorBody(block, idx) {
+      const d = block.data;
+      switch (block.type) {
+        case 'cover':
+          return `
+            <div class="space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Surtitre (optionnel)</label>
+                  <input type="text" value="${escapeHtml(d.kicker || '')}" oninput="updateBlockField(${idx}, 'kicker', this.value)" placeholder="Ex. CHAPITRE 1" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Alignement</label>
+                  <select onchange="updateBlockField(${idx}, 'align', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                    <option value="center" ${d.align === 'center' ? 'selected' : ''}>Centré</option>
+                    <option value="left" ${d.align === 'left' ? 'selected' : ''}>Aligné à gauche</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Titre principal</label>
+                <input type="text" value="${escapeHtml(d.title)}" oninput="updateBlockField(${idx}, 'title', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Sous-titre</label>
+                <input type="text" value="${escapeHtml(d.subtitle)}" oninput="updateBlockField(${idx}, 'subtitle', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none">
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Image de fond (URL ou fichier local)</label>
+                  <div class="flex gap-2">
+                    <input type="text" value="${escapeHtml((d.image||'').startsWith('data:') ? '[Image locale intégrée]' : (d.image||''))}" placeholder="https://..." onchange="if(!this.value.startsWith('[')) updateBlockField(${idx}, 'image', this.value, true)" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                    <label class="px-3 py-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg cursor-pointer shrink-0 flex items-center">
+                      Importer
+                      <input type="file" accept="image/*" class="hidden" onchange="uploadImageToField(event, ${idx}, 'image')">
+                    </label>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Opacité du filtre sombre (${Math.round((d.overlayOpacity ?? 0.4) * 100)}%)</label>
+                  <input type="range" min="0" max="0.85" step="0.05" value="${d.overlayOpacity ?? 0.4}" oninput="updateBlockField(${idx}, 'overlayOpacity', parseFloat(this.value)); this.previousElementSibling.textContent='Opacité du filtre sombre ('+Math.round(this.value*100)+'%)'" class="w-full accent-slate-900">
+                </div>
+              </div>
+              ${d.image ? `<div class="relative h-28 rounded-xl overflow-hidden border border-slate-200"><img src="${d.image}" class="w-full h-full object-cover"><button onclick="updateBlockField(${idx}, 'image', '', true)" class="absolute top-2 right-2 bg-white/90 text-slate-800 text-xs px-2 py-1 rounded shadow">Retirer</button></div>` : ''}
+            </div>
+          `;
+
+        case 'text':
+          return `
+            <div class="space-y-3">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Titre (optionnel)</label>
+                  <input type="text" value="${escapeHtml(d.title)}" oninput="updateBlockField(${idx}, 'title', this.value)" placeholder="Ex. Contexte historique" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Mise en page</label>
+                  <select onchange="updateBlockField(${idx}, 'layout', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                    <option value="reading" ${(d.layout||'reading')==='reading'?'selected':''}>Largeur lecture</option>
+                    <option value="centered" ${d.layout==='centered'?'selected':''}>Centré</option>
+                    <option value="boxed" ${d.layout==='boxed'?'selected':''}>Encadré</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-1 p-1.5 bg-slate-50 border border-slate-300 border-b-0 rounded-t-lg">
+                  <button type="button" onmousedown="event.preventDefault(); execRichCmd('bold')" class="px-2.5 py-1 text-xs font-bold hover:bg-slate-200 rounded" title="Gras">G</button>
+                  <button type="button" onmousedown="event.preventDefault(); execRichCmd('italic')" class="px-2.5 py-1 text-xs italic hover:bg-slate-200 rounded" title="Italique">I</button>
+                  <button type="button" onmousedown="event.preventDefault(); execRichCmd('formatBlock', 'h3')" class="px-2 py-1 text-xs font-semibold hover:bg-slate-200 rounded" title="Sous-titre">Sous-titre</button>
+                  <span class="w-px h-4 bg-slate-300 mx-1"></span>
+                  <button type="button" onmousedown="event.preventDefault(); execRichCmd('insertUnorderedList')" class="px-2 py-1 text-xs hover:bg-slate-200 rounded" title="Liste">Liste</button>
+                  <button type="button" onmousedown="event.preventDefault(); execRichCmd('formatBlock', 'blockquote')" class="px-2 py-1 text-xs hover:bg-slate-200 rounded" title="Citation">Citation</button>
+                  <button type="button" onmousedown="event.preventDefault(); promptRichLink(${idx})" class="px-2 py-1 text-xs hover:bg-slate-200 rounded" title="Lien">Lien</button>
+                </div>
+                <div contenteditable="true" id="rich-${block.id}" oninput="updateBlockField(${idx}, 'html', this.innerHTML)" class="rich-editor w-full p-3 text-sm border border-slate-300 rounded-b-lg bg-white">${d.html || ''}</div>
+              </div>
+            </div>
+          `;
+
+        case 'image':
+          return `
+            <div class="space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Image (URL ou fichier local)</label>
+                  <div class="flex gap-2">
+                    <input type="text" value="${escapeHtml((d.image||'').startsWith('data:') ? '[Image locale intégrée]' : (d.image||''))}" placeholder="https://..." onchange="if(!this.value.startsWith('[')) updateBlockField(${idx}, 'image', this.value, true)" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                    <label class="px-3 py-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg cursor-pointer shrink-0 flex items-center">
+                      Importer
+                      <input type="file" accept="image/*" class="hidden" onchange="uploadImageToField(event, ${idx}, 'image')">
+                    </label>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Style d’affichage</label>
+                  <select onchange="updateBlockField(${idx}, 'style', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                    <option value="normal" ${(d.style||'normal')==='normal'?'selected':''}>Standard</option>
+                    <option value="large" ${d.style==='large'?'selected':''}>Large</option>
+                    <option value="full" ${d.style==='full'?'selected':''}>Plein écran</option>
+                    <option value="card" ${d.style==='card'?'selected':''}>Cadre photo</option>
+                  </select>
+                </div>
+              </div>
+              ${d.image ? `<img src="${d.image}" class="max-h-56 rounded-xl border border-slate-200 mx-auto object-contain bg-slate-50">` : ''}
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <input type="text" value="${escapeHtml(d.caption || '')}" oninput="updateBlockField(${idx}, 'caption', this.value)" placeholder="Légende de l’image..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                <input type="text" value="${escapeHtml(d.credit || '')}" oninput="updateBlockField(${idx}, 'credit', this.value)" placeholder="Crédit photo (optionnel)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+              </div>
+            </div>
+          `;
+
+        case 'video': {
+          const info = parseVideoSource(d.src);
+          const badgeColors = {
+            youtube: 'bg-rose-100 text-rose-800',
+            vimeo: 'bg-sky-100 text-sky-800',
+            direct: 'bg-emerald-100 text-emerald-800',
+            local: 'bg-indigo-100 text-indigo-800',
+            none: 'bg-slate-100 text-slate-500',
+            unknown: 'bg-amber-100 text-amber-800'
+          };
+          return `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${badgeColors[info.type] || badgeColors.none}">${info.label}</span>
+                  <span class="text-xs text-slate-500">Façade propre + lecture embarquée sur place</span>
+                </div>
+                ${d.src ? `<button type="button" onclick="triggerEditorVideoTest('${block.id}')" class="px-3 py-1 text-xs font-medium bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition flex items-center gap-1.5"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>Tester ici</button>` : ''}
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Titre de la vidéo</label>
+                  <input type="text" value="${escapeHtml(d.title || '')}" oninput="updateBlockField(${idx}, 'title', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Source (YouTube, Vimeo, URL MP4/WebM ou fichier local)</label>
+                  <div class="flex gap-2">
+                    <input type="text" value="${escapeHtml((d.src||'').startsWith('data:') ? '[Fichier vidéo local intégré]' : (d.src||''))}" placeholder="https://www.youtube.com/watch?v=..." onchange="if(!this.value.startsWith('[')) updateBlockField(${idx}, 'src', this.value, true)" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                    <label class="px-3 py-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg cursor-pointer shrink-0 flex items-center">
+                      MP4/WebM
+                      <input type="file" accept="video/mp4,video/webm,video/ogg" class="hidden" onchange="uploadRawMediaToField(event, ${idx}, 'src')">
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Image de couverture personnalisée (optionnelle — sinon miniature HD automatique)</label>
+                <div class="flex gap-2">
+                  <input type="text" value="${escapeHtml((d.poster||'').startsWith('data:') ? '[Couverture locale intégrée]' : (d.poster||''))}" placeholder="https://... (laisser vide pour miniature auto)" onchange="if(!this.value.startsWith('[')) updateBlockField(${idx}, 'poster', this.value, true)" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                  <label class="px-3 py-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg cursor-pointer shrink-0 flex items-center">
+                    Importer photo
+                    <input type="file" accept="image/*" class="hidden" onchange="uploadImageToField(event, ${idx}, 'poster')">
+                  </label>
+                  ${d.poster ? `<button onclick="updateBlockField(${idx}, 'poster', '', true)" class="px-2.5 py-2 text-xs text-slate-600 hover:text-red-600 border border-slate-200 rounded-lg">Effacer</button>` : ''}
+                </div>
+              </div>
+
+              ${d.src ? `
+                <div id="editor-video-preview-${block.id}" class="max-w-xl mx-auto">
+                  ${window.buildVideoFacadeHTML ? window.buildVideoFacadeHTML(d.src, d.poster, d.title, 'ed-vid-' + block.id) : ''}
+                </div>
+              ` : `<div class="p-6 text-center text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-300 rounded-xl">Collez un lien YouTube, Vimeo, MP4 ou importez une vidéo locale pour afficher son aperçu visuel.</div>`}
+
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Légende</label>
+                <input type="text" value="${escapeHtml(d.caption || '')}" oninput="updateBlockField(${idx}, 'caption', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+              </div>
+            </div>
+          `;
+        }
+
+        case 'slideshow':
+          return renderSlideshowEditor(block, idx);
+
+        case 'compare':
+          return `
+            <div class="space-y-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Titre du comparateur</label>
+                <input type="text" value="${escapeHtml(d.title)}" oninput="updateBlockField(${idx}, 'title', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                  <div class="text-xs font-semibold text-slate-700">Image 1 (Avant / Gauche)</div>
+                  <input type="text" value="${escapeHtml(d.beforeLabel)}" oninput="updateBlockField(${idx}, 'beforeLabel', this.value)" placeholder="Étiquette" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                  <div class="flex gap-2">
+                    <input type="text" value="${escapeHtml((d.beforeImage||'').startsWith('data:') ? '[Image locale]' : (d.beforeImage||''))}" placeholder="URL..." onchange="if(!this.value.startsWith('[')) updateBlockField(${idx}, 'beforeImage', this.value, true)" class="flex-1 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                    <label class="px-2.5 py-1.5 text-xs bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer">Importer<input type="file" accept="image/*" class="hidden" onchange="uploadImageToField(event, ${idx}, 'beforeImage')"></label>
+                  </div>
+                  ${d.beforeImage ? `<img src="${d.beforeImage}" class="h-28 w-full object-cover rounded-lg">` : ''}
+                </div>
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                  <div class="text-xs font-semibold text-slate-700">Image 2 (Après / Droite)</div>
+                  <input type="text" value="${escapeHtml(d.afterLabel)}" oninput="updateBlockField(${idx}, 'afterLabel', this.value)" placeholder="Étiquette" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                  <div class="flex gap-2">
+                    <input type="text" value="${escapeHtml((d.afterImage||'').startsWith('data:') ? '[Image locale]' : (d.afterImage||''))}" placeholder="URL..." onchange="if(!this.value.startsWith('[')) updateBlockField(${idx}, 'afterImage', this.value, true)" class="flex-1 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                    <label class="px-2.5 py-1.5 text-xs bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer">Importer<input type="file" accept="image/*" class="hidden" onchange="uploadImageToField(event, ${idx}, 'afterImage')"></label>
+                  </div>
+                  ${d.afterImage ? `<img src="${d.afterImage}" class="h-28 w-full object-cover rounded-lg">` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+
+        case 'audio':
+          return `
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Titre du document sonore</label>
+                <input type="text" value="${escapeHtml(d.title)}" oninput="updateBlockField(${idx}, 'title', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Fichier audio (MP3/WAV/OGG) ou URL directe</label>
+                <div class="flex gap-2">
+                  <input type="text" value="${escapeHtml((d.src||'').startsWith('data:') ? '[Fichier audio local intégré]' : (d.src||''))}" placeholder="https://.../audio.mp3" onchange="if(!this.value.startsWith('[')) updateBlockField(${idx}, 'src', this.value, true)" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                  <label class="px-3 py-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg cursor-pointer shrink-0 flex items-center">
+                    Importer
+                    <input type="file" accept="audio/*" class="hidden" onchange="uploadRawMediaToField(event, ${idx}, 'src')">
+                  </label>
+                </div>
+              </div>
+              ${d.src ? `<audio controls src="${d.src}" class="w-full h-10"></audio>` : ''}
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Description ou transcription</label>
+                <textarea rows="2" oninput="updateBlockField(${idx}, 'description', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">${escapeHtml(d.description || '')}</textarea>
+              </div>
+            </div>
+          `;
+
+        case 'interactive-image':
+          return renderInteractiveImageEditor(block, idx);
+
+        case 'map':
+          return renderMapEditor(block, idx);
+
+        case 'embed':
+          return `
+            <div class="space-y-3">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Titre (optionnel)</label>
+                  <input type="text" value="${escapeHtml(d.title || '')}" oninput="updateBlockField(${idx}, 'title', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Hauteur (px)</label>
+                  <input type="number" min="200" max="900" value="${d.height || 420}" oninput="updateBlockField(${idx}, 'height', parseInt(this.value,10)||420)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Code iframe complet ou URL à intégrer</label>
+                <textarea rows="3" oninput="updateBlockField(${idx}, 'code', this.value)" placeholder="https://... ou <iframe src='...'></iframe>" class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg">${escapeHtml(d.code || '')}</textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Légende</label>
+                <input type="text" value="${escapeHtml(d.caption || '')}" oninput="updateBlockField(${idx}, 'caption', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+              </div>
+            </div>
+          `;
+      }
+      return '';
+    }
+
+    function triggerEditorVideoTest(blockId) {
+      const wrap = document.getElementById('editor-video-preview-' + blockId);
+      if (!wrap) return;
+      const playBtn = wrap.querySelector('.sr-vfacade-trigger');
+      if (playBtn) playBtn.click();
+    }
+
+    /* ----- Image interactive (Genially) ----- */
+    function renderInteractiveImageEditor(block, idx) {
+      const d = block.data;
+      const selId = selectedHotspotMap[block.id];
+      const selHotspot = d.hotspots.find(h => h.id === selId) || null;
+
+      return `
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Titre</label>
+              <input type="text" value="${escapeHtml(d.title)}" oninput="updateBlockField(${idx}, 'title', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Image support (URL ou fichier local)</label>
+              <div class="flex gap-2">
+                <input type="text" value="${escapeHtml((d.image||'').startsWith('data:') ? '[Image locale intégrée]' : (d.image||''))}" placeholder="https://..." onchange="if(!this.value.startsWith('[')) updateBlockField(${idx}, 'image', this.value, true)" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                <label class="px-3 py-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg cursor-pointer shrink-0 flex items-center">
+                  Importer
+                  <input type="file" accept="image/*" class="hidden" onchange="uploadImageToField(event, ${idx}, 'image')">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          ${d.image ? `
+            <div class="text-xs text-slate-500 flex items-center justify-between">
+              <span>Cliquez sur l’image pour placer un point. Glissez un point pour le déplacer.</span>
+              <span class="font-medium text-slate-700">${d.hotspots.length} point(s)</span>
+            </div>
+            <div class="relative inline-block w-full rounded-xl overflow-hidden border border-slate-300 bg-slate-100 select-none"
+                 id="hotspot-stage-${block.id}"
+                 onclick="addHotspotAtClick(event, ${idx})">
+              <img src="${d.image}" class="w-full h-auto block pointer-events-none">
+              ${d.hotspots.map((h, hIdx) => `
+                <div class="editor-hotspot-dot ${selId === h.id ? 'selected' : ''}"
+                     style="left:${h.x}%; top:${h.y}%; background:${h.color || '#2563eb'};"
+                     onmousedown="startDragHotspot(event, ${idx}, '${h.id}')"
+                     onclick="event.stopPropagation(); selectHotspot(${idx}, '${h.id}')"
+                     title="${escapeHtml(h.title)}">
+                  ${h.icon === 'number' ? (hIdx + 1) : (HOTSPOT_ICONS[h.icon] || HOTSPOT_ICONS.plus)}
+                </div>
+              `).join('')}
+            </div>
+          ` : `<div class="p-8 text-center text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-300 rounded-xl">Importez une image ou collez une URL pour placer des points cliquables.</div>`}
+
+          ${selHotspot ? `
+            <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-700">Fiche du point sélectionné</span>
+                <button onclick="deleteHotspot(${idx}, '${selHotspot.id}')" class="text-xs text-red-600 hover:underline font-medium">Supprimer</button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="md:col-span-2">
+                  <label class="block text-xs text-slate-600 mb-1">Titre</label>
+                  <input type="text" value="${escapeHtml(selHotspot.title)}" oninput="updateHotspotField(${idx}, '${selHotspot.id}', 'title', this.value)" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white">
+                </div>
+                <div class="flex gap-2">
+                  <div class="flex-1">
+                    <label class="block text-xs text-slate-600 mb-1">Symbole</label>
+                    <select onchange="updateHotspotField(${idx}, '${selHotspot.id}', 'icon', this.value, true)" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                      <option value="number" ${selHotspot.icon==='number'?'selected':''}>Numéro (1, 2...)</option>
+                      <option value="plus" ${selHotspot.icon==='plus'?'selected':''}>Plus (+)</option>
+                      <option value="info" ${selHotspot.icon==='info'?'selected':''}>Info (i)</option>
+                      <option value="eye" ${selHotspot.icon==='eye'?'selected':''}>Œil</option>
+                      <option value="play" ${selHotspot.icon==='play'?'selected':''}>Vidéo</option>
+                      <option value="sound" ${selHotspot.icon==='sound'?'selected':''}>Son</option>
+                      <option value="pin" ${selHotspot.icon==='pin'?'selected':''}>Lieu</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs text-slate-600 mb-1">Couleur</label>
+                    <input type="color" value="${selHotspot.color || '#2563eb'}" onchange="updateHotspotField(${idx}, '${selHotspot.id}', 'color', this.value, true)" class="h-8 w-10 rounded border border-slate-300 cursor-pointer bg-white">
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-600 mb-1">Description</label>
+                <textarea rows="2" oninput="updateHotspotField(${idx}, '${selHotspot.id}', 'description', this.value)" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white">${escapeHtml(selHotspot.description)}</textarea>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-600 mb-1">Image optionnelle</label>
+                  <div class="flex gap-1.5">
+                    <input type="text" value="${escapeHtml((selHotspot.image||'').startsWith('data:') ? '[Image locale]' : (selHotspot.image||''))}" placeholder="https://..." onchange="if(!this.value.startsWith('[')) updateHotspotField(${idx}, '${selHotspot.id}', 'image', this.value, true)" class="flex-1 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                    <label class="px-2.5 py-1.5 text-xs bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer">Importer<input type="file" accept="image/*" class="hidden" onchange="uploadHotspotMedia(event, ${idx}, '${selHotspot.id}', 'image')"></label>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-600 mb-1">Audio optionnel</label>
+                  <div class="flex gap-1.5">
+                    <input type="text" value="${escapeHtml((selHotspot.audio||'').startsWith('data:') ? '[Audio local]' : (selHotspot.audio||''))}" placeholder="https://.../son.mp3" onchange="if(!this.value.startsWith('[')) updateHotspotField(${idx}, '${selHotspot.id}', 'audio', this.value, true)" class="flex-1 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                    <label class="px-2.5 py-1.5 text-xs bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer">Importer<input type="file" accept="audio/*" class="hidden" onchange="uploadHotspotMedia(event, ${idx}, '${selHotspot.id}', 'audio')"></label>
+                  </div>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-600 mb-1">Vidéo embarquée (YouTube, Vimeo, MP4)</label>
+                  <input type="text" value="${escapeHtml(selHotspot.videoUrl || '')}" placeholder="https://www.youtube.com/watch?v=..." oninput="updateHotspotField(${idx}, '${selHotspot.id}', 'videoUrl', this.value)" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-600 mb-1">Couverture vidéo personnalisée (optionnelle)</label>
+                  <div class="flex gap-1.5">
+                    <input type="text" value="${escapeHtml((selHotspot.videoPoster||'').startsWith('data:') ? '[Couverture locale]' : (selHotspot.videoPoster||''))}" placeholder="https://..." onchange="if(!this.value.startsWith('[')) updateHotspotField(${idx}, '${selHotspot.id}', 'videoPoster', this.value, true)" class="flex-1 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                    <label class="px-2.5 py-1.5 text-xs bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer">Importer<input type="file" accept="image/*" class="hidden" onchange="uploadHotspotMedia(event, ${idx}, '${selHotspot.id}', 'videoPoster')"></label>
+                  </div>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <input type="text" value="${escapeHtml(selHotspot.linkText || '')}" placeholder="Texte du lien externe" oninput="updateHotspotField(${idx}, '${selHotspot.id}', 'linkText', this.value)" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                <input type="text" value="${escapeHtml(selHotspot.linkUrl || '')}" placeholder="URL du lien (https://...)" oninput="updateHotspotField(${idx}, '${selHotspot.id}', 'linkUrl', this.value)" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+              </div>
+            </div>
+          ` : ''}
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Légende</label>
+            <input type="text" value="${escapeHtml(d.caption)}" oninput="updateBlockField(${idx}, 'caption', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+          </div>
+        </div>
+      `;
+    }
+
+    /* ----- Carte interactive (Leaflet) ----- */
+    function renderMapEditor(block, idx) {
+      const d = block.data;
+      const selId = selectedMarkerMap[block.id];
+      const selMarker = d.markers.find(m => m.id === selId) || null;
+
+      return `
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Titre de la carte</label>
+              <input type="text" value="${escapeHtml(d.title)}" oninput="updateBlockField(${idx}, 'title', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Fond de carte</label>
+              <select onchange="updateBlockField(${idx}, 'basemap', this.value, true)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                <option value="osm" ${d.basemap==='osm'?'selected':''}>OpenStreetMap</option>
+                <option value="positron" ${d.basemap==='positron'?'selected':''}>Carto Positron (Épuré)</option>
+                <option value="topo" ${d.basemap==='topo'?'selected':''}>OpenTopoMap (Relief)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span>Cliquez sur la carte pour ajouter un marqueur. Glissez un marqueur pour le repositionner.</span>
+            <button onclick="memorizeMapView(${idx})" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-medium transition">
+              Mémoriser le cadrage actuel
+            </button>
+          </div>
+
+          <div id="editor-map-${block.id}" class="w-full h-72 rounded-xl border border-slate-300 z-0"></div>
+
+          <div class="space-y-2">
+            <div class="text-xs font-semibold text-slate-600">Marqueurs (${d.markers.length})</div>
+            <div class="flex flex-wrap gap-2">
+              ${d.markers.map(m => `
+                <button onclick="selectMarker(${idx}, '${m.id}')" class="px-3 py-1.5 rounded-full text-xs font-medium border flex items-center gap-1.5 transition ${selId === m.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300 hover:border-slate-500'}">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${m.color || '#2563eb'}"></span>
+                  ${escapeHtml(m.title || 'Marqueur')}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          ${selMarker ? `
+            <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-700">Fiche du marqueur</span>
+                <button onclick="deleteMarker(${idx}, '${selMarker.id}')" class="text-xs text-red-600 hover:underline font-medium">Supprimer</button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div class="md:col-span-3">
+                  <label class="block text-xs text-slate-600 mb-1">Titre</label>
+                  <input type="text" value="${escapeHtml(selMarker.title)}" oninput="updateMarkerField(${idx}, '${selMarker.id}', 'title', this.value)" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white">
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-600 mb-1">Couleur</label>
+                  <input type="color" value="${selMarker.color || '#2563eb'}" onchange="updateMarkerField(${idx}, '${selMarker.id}', 'color', this.value, true)" class="h-9 w-full rounded border border-slate-300 cursor-pointer bg-white">
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-600 mb-1">Description</label>
+                <textarea rows="2" oninput="updateMarkerField(${idx}, '${selMarker.id}', 'description', this.value)" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white">${escapeHtml(selMarker.description)}</textarea>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-600 mb-1">Image optionnelle</label>
+                  <div class="flex gap-1.5">
+                    <input type="text" value="${escapeHtml((selMarker.image||'').startsWith('data:') ? '[Image locale]' : (selMarker.image||''))}" placeholder="https://..." onchange="if(!this.value.startsWith('[')) updateMarkerField(${idx}, '${selMarker.id}', 'image', this.value, true)" class="flex-1 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                    <label class="px-2.5 py-1.5 text-xs bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer">Importer<input type="file" accept="image/*" class="hidden" onchange="uploadMarkerMedia(event, ${idx}, '${selMarker.id}', 'image')"></label>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-600 mb-1">Audio optionnel</label>
+                  <div class="flex gap-1.5">
+                    <input type="text" value="${escapeHtml((selMarker.audio||'').startsWith('data:') ? '[Audio local]' : (selMarker.audio||''))}" placeholder="https://..." onchange="if(!this.value.startsWith('[')) updateMarkerField(${idx}, '${selMarker.id}', 'audio', this.value, true)" class="flex-1 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                    <label class="px-2.5 py-1.5 text-xs bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer">Importer<input type="file" accept="audio/*" class="hidden" onchange="uploadMarkerMedia(event, ${idx}, '${selMarker.id}', 'audio')"></label>
+                  </div>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-600 mb-1">Vidéo embarquée (YouTube, Vimeo, MP4)</label>
+                  <input type="text" value="${escapeHtml(selMarker.videoUrl || '')}" placeholder="https://www.youtube.com/watch?v=..." oninput="updateMarkerField(${idx}, '${selMarker.id}', 'videoUrl', this.value)" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-600 mb-1">Couverture vidéo (optionnelle)</label>
+                  <div class="flex gap-1.5">
+                    <input type="text" value="${escapeHtml((selMarker.videoPoster||'').startsWith('data:') ? '[Couverture locale]' : (selMarker.videoPoster||''))}" placeholder="https://..." onchange="if(!this.value.startsWith('[')) updateMarkerField(${idx}, '${selMarker.id}', 'videoPoster', this.value, true)" class="flex-1 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                    <label class="px-2.5 py-1.5 text-xs bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer">Importer<input type="file" accept="image/*" class="hidden" onchange="uploadMarkerMedia(event, ${idx}, '${selMarker.id}', 'videoPoster')"></label>
+                  </div>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <input type="text" value="${escapeHtml(selMarker.linkText || '')}" placeholder="Texte du lien externe" oninput="updateMarkerField(${idx}, '${selMarker.id}', 'linkText', this.value)" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                <input type="text" value="${escapeHtml(selMarker.linkUrl || '')}" placeholder="URL du lien (https://...)" oninput="updateMarkerField(${idx}, '${selMarker.id}', 'linkUrl', this.value)" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    /* ----- Diaporama / Pile ----- */
+    function renderSlideshowEditor(block, idx) {
+      const d = block.data;
+      return `
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Titre</label>
+              <input type="text" value="${escapeHtml(d.title)}" oninput="updateBlockField(${idx}, 'title', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Mode d’affichage</label>
+              <select onchange="updateBlockField(${idx}, 'mode', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                <option value="carousel" ${d.mode==='carousel'?'selected':''}>Carrousel (flèches)</option>
+                <option value="stack" ${d.mode==='stack'?'selected':''}>Pile de cartes (façon Sway)</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <label class="px-3 py-2 text-xs font-medium bg-slate-900 hover:bg-slate-800 text-white rounded-lg cursor-pointer inline-flex items-center gap-1.5">
+              Importer des images
+              <input type="file" accept="image/*" multiple class="hidden" onchange="uploadSlideshowImages(event, ${idx})">
+            </label>
+            <button onclick="addSlideByUrl(${idx})" class="px-3 py-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">+ Ajouter par URL</button>
+          </div>
+          <div class="space-y-2">
+            ${d.slides.map((s, sIdx) => `
+              <div class="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                <img src="${s.image}" class="w-16 h-12 object-cover rounded-lg bg-slate-200 shrink-0" onerror="this.src='https://placehold.co/160x120/e2e8f0/64748b?text=Image'">
+                <div class="flex-1 min-w-0 space-y-1">
+                  ${!s.image.startsWith('data:') ? `<input type="text" value="${escapeHtml(s.image)}" placeholder="URL de l’image" onchange="updateSlideField(${idx}, ${sIdx}, 'image', this.value, true)" class="w-full px-2 py-1 text-xs border border-slate-300 rounded bg-white">` : ''}
+                  <input type="text" value="${escapeHtml(s.caption)}" placeholder="Légende..." oninput="updateSlideField(${idx}, ${sIdx}, 'caption', this.value)" class="w-full px-2 py-1 text-xs border border-slate-300 rounded bg-white">
+                </div>
+                <div class="flex flex-col gap-1 shrink-0">
+                  <button onclick="moveSlide(${idx}, ${sIdx}, -1)" ${sIdx===0?'disabled':''} class="text-xs px-1.5 py-0.5 bg-white border border-slate-200 rounded disabled:opacity-30">▲</button>
+                  <button onclick="moveSlide(${idx}, ${sIdx}, 1)" ${sIdx===d.slides.length-1?'disabled':''} class="text-xs px-1.5 py-0.5 bg-white border border-slate-200 rounded disabled:opacity-30">▼</button>
+                </div>
+                <button onclick="deleteSlide(${idx}, ${sIdx})" class="p-1.5 text-slate-400 hover:text-red-600">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       7. INTERACTIONS ÉDITEUR
+       ========================================================================= */
+    function updateBlockField(idx, field, value, rerender = false) {
+      project.blocks[idx].data[field] = value;
+      saveToLocalStorage();
+      if (rerender) renderEditor();
+    }
+
+    async function uploadImageToField(event, idx, field) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        project.blocks[idx].data[field] = await compressImageFile(file);
+        saveToLocalStorage();
+        renderEditor();
+        showToast('Image intégrée', 'success');
+      } catch (e) { showToast('Image invalide', 'error'); }
+    }
+
+    async function uploadRawMediaToField(event, idx, field) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        project.blocks[idx].data[field] = await readMediaFileAsDataURL(file);
+        saveToLocalStorage();
+        renderEditor();
+        showToast('Fichier média intégré', 'success');
+      } catch (e) { showToast('Erreur de lecture', 'error'); }
+    }
+
+    function execRichCmd(cmd, val = null) { document.execCommand(cmd, false, val); }
+
+    function promptRichLink(idx) {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) savedSelectionRange = sel.getRangeAt(0).cloneRange();
+      showInputDialog('Insérer un lien', 'https://', (url) => {
+        if (savedSelectionRange) {
+          const s = window.getSelection();
+          s.removeAllRanges();
+          s.addRange(savedSelectionRange);
+        }
+        document.execCommand('createLink', false, url);
+        const editorEl = document.getElementById('rich-' + project.blocks[idx].id);
+        if (editorEl) updateBlockField(idx, 'html', editorEl.innerHTML);
+      });
+    }
+
+    // Drag & Drop blocs
+    function onBlockDragStart(e, idx) { dragSrcIndex = idx; e.currentTarget.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; }
+    function onBlockDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+    function onBlockDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+    function onBlockDrop(e, targetIdx) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      if (dragSrcIndex === null || dragSrcIndex === targetIdx) return;
+      const [moved] = project.blocks.splice(dragSrcIndex, 1);
+      project.blocks.splice(targetIdx, 0, moved);
+      dragSrcIndex = null;
+      saveToLocalStorage();
+      renderEditor();
+    }
+    function onBlockDragEnd(e) { e.currentTarget.classList.remove('dragging'); dragSrcIndex = null; }
+
+    // Hotspots
+    function addHotspotAtClick(event, idx) {
+      const rect = event.currentTarget.getBoundingClientRect();
+      const x = Math.round(((event.clientX - rect.left) / rect.width) * 1000) / 10;
+      const y = Math.round(((event.clientY - rect.top) / rect.height) * 1000) / 10;
+      const newH = {
+        id: uid(), x: Math.max(2, Math.min(98, x)), y: Math.max(2, Math.min(98, y)),
+        title: 'Nouveau point', description: '', image: '', audio: '', videoUrl: '', videoPoster: '',
+        linkText: '', linkUrl: '', color: '#2563eb', icon: 'number'
+      };
+      project.blocks[idx].data.hotspots.push(newH);
+      selectedHotspotMap[project.blocks[idx].id] = newH.id;
+      saveToLocalStorage();
+      renderEditor();
+    }
+    function selectHotspot(idx, hId) { selectedHotspotMap[project.blocks[idx].id] = hId; renderEditor(); }
+    function updateHotspotField(idx, hId, field, value, rerender = false) {
+      const h = project.blocks[idx].data.hotspots.find(i => i.id === hId);
+      if (!h) return;
+      h[field] = value;
+      saveToLocalStorage();
+      if (rerender) renderEditor();
+    }
+    function deleteHotspot(idx, hId) {
+      project.blocks[idx].data.hotspots = project.blocks[idx].data.hotspots.filter(h => h.id !== hId);
+      delete selectedHotspotMap[project.blocks[idx].id];
+      saveToLocalStorage();
+      renderEditor();
+    }
+    async function uploadHotspotMedia(event, idx, hId, field) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = field === 'audio' ? await readMediaFileAsDataURL(file) : await compressImageFile(file);
+        updateHotspotField(idx, hId, field, dataUrl, true);
+        showToast('Média ajouté au point', 'success');
+      } catch (e) { showToast('Erreur d’import', 'error'); }
+    }
+    function startDragHotspot(event, idx, hId) {
+      event.stopPropagation(); event.preventDefault();
+      const block = project.blocks[idx];
+      const stage = document.getElementById('hotspot-stage-' + block.id);
+      const dot = event.currentTarget;
+      const h = block.data.hotspots.find(i => i.id === hId);
+      if (!stage || !h) return;
+      const onMove = (ev) => {
+        const rect = stage.getBoundingClientRect();
+        h.x = Math.max(1, Math.min(99, Math.round(((ev.clientX - rect.left) / rect.width) * 1000) / 10));
+        h.y = Math.max(1, Math.min(99, Math.round(((ev.clientY - rect.top) / rect.height) * 1000) / 10));
+        dot.style.left = h.x + '%'; dot.style.top = h.y + '%';
+      };
+      const onUp = () => {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        saveToLocalStorage();
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    }
+
+    // Carte Leaflet dans l'éditeur
+    function getBasemapLayer(key) {
+      const maps = {
+        osm: ['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', '© OpenStreetMap'],
+        topo: ['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', '© OpenTopoMap'],
+        positron: ['https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', '© CartoDB']
+      };
+      const [url, attr] = maps[key] || maps.osm;
+      return L.tileLayer(url, { attribution: attr, maxZoom: 18 });
+    }
+
+    function initEditorLeafletMap(block, idx) {
+      const el = document.getElementById('editor-map-' + block.id);
+      if (!el || typeof L === 'undefined') return;
+      const d = block.data;
+      const map = L.map(el).setView(d.center || [48.83, 2.24], d.zoom || 11);
+      getBasemapLayer(d.basemap).addTo(map);
+
+      d.markers.forEach(m => {
+        const icon = L.divIcon({
+          className: '',
+          html: `<div style="width:18px;height:18px;border-radius:50%;background:${m.color||'#2563eb'};border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.4);"></div>`,
+          iconSize: [18, 18], iconAnchor: [9, 9]
+        });
+        const marker = L.marker([m.lat, m.lng], { icon, draggable: true }).addTo(map);
+        marker.on('click', () => selectMarker(idx, m.id));
+        marker.on('dragend', (ev) => {
+          const pos = ev.target.getLatLng();
+          m.lat = Math.round(pos.lat * 100000) / 100000;
+          m.lng = Math.round(pos.lng * 100000) / 100000;
+          saveToLocalStorage();
+        });
+      });
+
+      map.on('click', (e) => {
+        const newM = {
+          id: uid(),
+          lat: Math.round(e.latlng.lat * 100000) / 100000,
+          lng: Math.round(e.latlng.lng * 100000) / 100000,
+          title: 'Nouveau lieu', description: '', image: '', audio: '', videoUrl: '', videoPoster: '',
+          linkText: '', linkUrl: '', color: '#2563eb'
+        };
+        project.blocks[idx].data.markers.push(newM);
+        selectedMarkerMap[block.id] = newM.id;
+        saveToLocalStorage();
+        renderEditor();
+      });
+
+      editorLeafletInstances[block.id] = { map };
+    }
+
+    function memorizeMapView(idx) {
+      const block = project.blocks[idx];
+      const inst = editorLeafletInstances[block.id];
+      if (!inst) return;
+      const c = inst.map.getCenter();
+      block.data.center = [Math.round(c.lat * 100000) / 100000, Math.round(c.lng * 100000) / 100000];
+      block.data.zoom = inst.map.getZoom();
+      saveToLocalStorage();
+      showToast('Cadrage mémorisé', 'success');
+    }
+    function selectMarker(idx, mId) { selectedMarkerMap[project.blocks[idx].id] = mId; renderEditor(); }
+    function updateMarkerField(idx, mId, field, value, rerender = false) {
+      const m = project.blocks[idx].data.markers.find(i => i.id === mId);
+      if (!m) return;
+      m[field] = value;
+      saveToLocalStorage();
+      if (rerender) renderEditor();
+    }
+    function deleteMarker(idx, mId) {
+      project.blocks[idx].data.markers = project.blocks[idx].data.markers.filter(m => m.id !== mId);
+      delete selectedMarkerMap[project.blocks[idx].id];
+      saveToLocalStorage();
+      renderEditor();
+    }
+    async function uploadMarkerMedia(event, idx, mId, field) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = field === 'audio' ? await readMediaFileAsDataURL(file) : await compressImageFile(file);
+        updateMarkerField(idx, mId, field, dataUrl, true);
+        showToast('Média ajouté au marqueur', 'success');
+      } catch (e) { showToast('Erreur d’import', 'error'); }
+    }
+
+    // Diaporama
+    async function uploadSlideshowImages(event, idx) {
+      const files = Array.from(event.target.files || []);
+      for (const file of files) {
+        try { project.blocks[idx].data.slides.push({ id: uid(), image: await compressImageFile(file), caption: '' }); } catch (e) {}
+      }
+      saveToLocalStorage();
+      renderEditor();
+      showToast(`${files.length} image(s) ajoutée(s)`, 'success');
+    }
+    function addSlideByUrl(idx) {
+      project.blocks[idx].data.slides.push({ id: uid(), image: 'https://placehold.co/1200x750/e2e8f0/475569?text=Image', caption: '' });
+      saveToLocalStorage();
+      renderEditor();
+    }
+    function updateSlideField(idx, sIdx, field, val, rerender = false) {
+      project.blocks[idx].data.slides[sIdx][field] = val;
+      saveToLocalStorage();
+      if (rerender) renderEditor();
+    }
+    function moveSlide(idx, sIdx, dir) {
+      const arr = project.blocks[idx].data.slides;
+      const target = sIdx + dir;
+      if (target < 0 || target >= arr.length) return;
+      const [item] = arr.splice(sIdx, 1);
+      arr.splice(target, 0, item);
+      saveToLocalStorage();
+      renderEditor();
+    }
+    function deleteSlide(idx, sIdx) {
+      project.blocks[idx].data.slides.splice(sIdx, 1);
+      saveToLocalStorage();
+      renderEditor();
+    }
+
+    /* =========================================================================
+       8. MOTEUR DE LECTURE PARTAGÉ (APERÇU + EXPORT HTML AUTONOME)
+       ========================================================================= */
+    function getViewerCSS() {
+      return `
+        .sr-viewer {
+          --sr-bg: #FFFFFF;
+          --sr-surface: #F8FAFC;
+          --sr-text: #0F172A;
+          --sr-muted: #475569;
+          --sr-accent: #2563EB;
+          --sr-border: #E2E8F0;
+          --sr-font-body: 'Inter', -apple-system, sans-serif;
+          --sr-font-head: 'Inter', -apple-system, sans-serif;
+          background-color: var(--sr-bg);
+          color: var(--sr-text);
+          font-family: var(--sr-font-body);
+          line-height: 1.7;
+          min-height: 100vh;
+          position: relative;
+        }
+        .sr-viewer.theme-editorial {
+          --sr-bg: #FAF7F2; --sr-surface: #F3EDE2; --sr-text: #1C1917;
+          --sr-muted: #57534E; --sr-accent: #881337; --sr-border: #E7E0D3;
+          --sr-font-head: 'Playfair Display', Georgia, serif;
+        }
+        .sr-viewer.theme-cinema {
+          --sr-bg: #111318; --sr-surface: #1A1D24; --sr-text: #F3F4F6;
+          --sr-muted: #9CA3AF; --sr-accent: #D4AF37; --sr-border: #2A2F3A;
+          --sr-font-head: 'Playfair Display', Georgia, serif;
+        }
+        .sr-viewer.theme-carto {
+          --sr-bg: #F4F1EA; --sr-surface: #EAE4D7; --sr-text: #1E2923;
+          --sr-muted: #4B5B51; --sr-accent: #2D5A27; --sr-border: #D8D0C0;
+          --sr-font-head: 'Inter', sans-serif;
+        }
+
+        .sr-viewer h1, .sr-viewer h2, .sr-viewer h3 { font-family: var(--sr-font-head); line-height: 1.2; }
+
+        /* Vertical */
+        .sr-vertical .sr-block { padding: 3.5rem 1.25rem; }
+        .sr-vertical .sr-block-cover { padding: 0; }
+        .sr-container { max-width: 820px; margin: 0 auto; }
+        .sr-container-large { max-width: 1100px; margin: 0 auto; }
+        .sr-container-full { max-width: 100%; margin: 0 auto; }
+
+        /* Horizontal */
+        .sr-horizontal { height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+        .sr-slides-track { display: flex; flex: 1; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
+        .sr-slides-track::-webkit-scrollbar { display: none; }
+        .sr-horizontal .sr-block {
+          flex: 0 0 100vw; width: 100vw; height: 100%; scroll-snap-align: start;
+          overflow-y: auto; padding: 3rem 1.5rem 5rem; box-sizing: border-box;
+          display: flex; flex-direction: column; justify-content: center;
+        }
+        .sr-horizontal .sr-block-cover { padding: 0; }
+        .sr-horiz-nav {
+          position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%); z-index: 60;
+          display: flex; align-items: center; gap: 0.75rem; background: rgba(15, 23, 42, 0.82);
+          color: #fff; padding: 0.45rem 0.9rem; border-radius: 9999px; backdrop-filter: blur(8px); font-size: 0.8rem;
+        }
+        .sr-horiz-nav button { background: transparent; border: none; color: #fff; cursor: pointer; padding: 0.25rem 0.5rem; border-radius: 6px; }
+        .sr-horiz-nav button:hover { background: rgba(255,255,255,0.15); }
+
+        /* Couverture */
+        .sr-cover {
+          position: relative; min-height: 75vh; display: flex; align-items: center; justify-content: center;
+          background-size: cover; background-position: center; background-color: #1e293b; color: #fff; padding: 4rem 1.5rem;
+        }
+        .sr-horizontal .sr-cover { min-height: 100%; width: 100%; }
+        .sr-cover-overlay { position: absolute; inset: 0; background: #000; }
+        .sr-cover-content { position: relative; z-index: 2; max-width: 860px; width: 100%; }
+        .sr-cover-kicker { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; opacity: 0.85; margin-bottom: 0.75rem; }
+        .sr-cover-content h1 { font-size: clamp(2rem, 5vw, 3.75rem); font-weight: 700; margin: 0 0 1rem; }
+        .sr-cover-content p { font-size: clamp(1.05rem, 2vw, 1.35rem); opacity: 0.92; margin: 0; }
+
+        /* Texte */
+        .sr-richtext h3 { font-size: 1.35rem; font-weight: 700; margin: 1.4rem 0 0.6rem; }
+        .sr-richtext p { margin-bottom: 1rem; }
+        .sr-richtext ul { list-style: disc; padding-left: 1.5rem; margin-bottom: 1rem; }
+        .sr-richtext blockquote { border-left: 3px solid var(--sr-accent); padding-left: 1.25rem; font-style: italic; color: var(--sr-muted); margin: 1.25rem 0; }
+        .sr-richtext a { color: var(--sr-accent); text-decoration: underline; }
+        .sr-text-boxed { background: var(--sr-surface); border: 1px solid var(--sr-border); border-radius: 16px; padding: 2rem; }
+
+        /* FAÇADE VIDÉO PROPRE + LECTEUR EMBARQUÉ SUR PLACE */
+        .sr-vfacade-box {
+          position: relative;
+          width: 100%;
+          aspect-ratio: 16 / 9;
+          background: #0f172a;
+          border-radius: 14px;
+          overflow: hidden;
+          border: 1px solid var(--sr-border, #e2e8f0);
+          box-shadow: 0 10px 28px rgba(0,0,0,0.12);
+        }
+        .sr-vfacade-cover {
+          position: absolute;
+          inset: 0;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+        }
+        .sr-vfacade-cover img,
+        .sr-vfacade-cover video {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          transition: transform 0.45s ease;
+        }
+        .sr-vfacade-cover:hover img { transform: scale(1.03); }
+        .sr-vfacade-grad {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(to top, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.12) 50%, rgba(0,0,0,0.2) 100%);
+          pointer-events: none;
+        }
+        .sr-vfacade-play {
+          position: relative;
+          z-index: 3;
+          width: 72px;
+          height: 72px;
+          border-radius: 9999px;
+          border: 2.5px solid rgba(255,255,255,0.92);
+          background: var(--sr-accent, #2563EB);
+          color: #ffffff;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: 0 12px 30px rgba(0,0,0,0.38);
+          transition: transform 0.2s ease, background-color 0.2s ease;
+          cursor: pointer;
+        }
+        .sr-vfacade-cover:hover .sr-vfacade-play { transform: scale(1.1); }
+        .sr-vfacade-iframe, .sr-vfacade-native {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          border: 0;
+          background: #000;
+        }
+        .sr-vfacade-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 1rem;
+          margin-top: 0.65rem;
+          font-size: 0.85rem;
+          color: var(--sr-muted, #475569);
+        }
+        .sr-vfacade-close {
+          display: none;
+          background: transparent;
+          border: 1px solid var(--sr-border, #cbd5e1);
+          color: var(--sr-text, #1e293b);
+          font-size: 0.75rem;
+          padding: 0.25rem 0.65rem;
+          border-radius: 9999px;
+          cursor: pointer;
+          white-space: nowrap;
+        }
+        .sr-vfacade-close.visible { display: inline-flex; align-items: center; gap: 4px; }
+        .sr-vfacade-close:hover { background: var(--sr-surface, #f1f5f9); }
+
+        /* Hotspots Genially */
+        .sr-hotspot-wrap { position: relative; display: inline-block; width: 100%; border-radius: 14px; overflow: hidden; }
+        .sr-hotspot-btn {
+          position: absolute; transform: translate(-50%, -50%); width: 34px; height: 34px;
+          border-radius: 9999px; border: 2.5px solid #fff; color: #fff; font-size: 13px; font-weight: 700;
+          display: flex; align-items: center; justify-content: center; cursor: pointer;
+          animation: hotspot-pulse 2.2s infinite; transition: transform 0.18s ease; z-index: 5;
+        }
+        .sr-hotspot-btn:hover { transform: translate(-50%, -50%) scale(1.18); }
+
+        /* Carrousel & Pile */
+        .sr-carousel { position: relative; border-radius: 14px; overflow: hidden; background: var(--sr-surface); border: 1px solid var(--sr-border); }
+        .sr-carousel-img { width: 100%; max-height: 540px; object-fit: contain; display: block; background: #0f172a; }
+        .sr-carousel-btn {
+          position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 9999px;
+          background: rgba(15,23,42,0.7); color: #fff; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+        .sr-stack-stage { position: relative; height: 430px; max-width: 640px; margin: 1.5rem auto; cursor: pointer; user-select: none; }
+        .sr-stack-card {
+          position: absolute; inset: 0; background: var(--sr-surface); border: 1px solid var(--sr-border);
+          border-radius: 16px; overflow: hidden; box-shadow: 0 12px 30px rgba(0,0,0,0.14);
+          transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+          display: flex; flex-direction: column;
+        }
+        .sr-stack-card img { flex: 1; width: 100%; height: 0; object-fit: cover; }
+        .sr-stack-caption { padding: 0.75rem 1rem; font-size: 0.875rem; color: var(--sr-muted); background: var(--sr-surface); }
+
+        /* Comparateur */
+        .sr-compare { position: relative; overflow: hidden; border-radius: 14px; user-select: none; touch-action: none; cursor: ew-resize; border: 1px solid var(--sr-border); }
+        .sr-compare img { display: block; width: 100%; height: auto; pointer-events: none; }
+        .sr-compare-after { position: absolute; inset: 0; overflow: hidden; }
+        .sr-compare-handle { position: absolute; top: 0; bottom: 0; width: 3px; background: #fff; box-shadow: 0 0 10px rgba(0,0,0,0.5); pointer-events: none; }
+        .sr-compare-knob {
+          position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 38px; height: 38px;
+          border-radius: 9999px; background: #fff; color: #0f172a; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        .sr-compare-tag { position: absolute; top: 12px; padding: 4px 10px; border-radius: 6px; background: rgba(15,23,42,0.72); color: #fff; font-size: 0.75rem; font-weight: 600; }
+
+        /* Modale de détail */
+        .sr-modal-backdrop {
+          position: fixed; inset: 0; z-index: 100; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(4px);
+          display: none; align-items: center; justify-content: center; padding: 1rem;
+        }
+        .sr-modal-backdrop.open { display: flex; }
+        .sr-modal-card {
+          background: var(--sr-bg); color: var(--sr-text); border: 1px solid var(--sr-border); border-radius: 16px;
+          max-width: 600px; width: 100%; max-height: 88vh; overflow-y: auto; box-shadow: 0 24px 50px rgba(0,0,0,0.35);
+          padding: 1.5rem; position: relative;
+        }
+      `;
+    }
+
+    function getViewerScriptBody() {
+      return `
+      (function() {
+        const HOTSPOT_ICONS = ${JSON.stringify(HOTSPOT_ICONS)};
+
+        function esc(s) {
+          if (s === null || s === undefined) return '';
+          return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+        }
+
+        function parseVideo(url) {
+          if (!url) return { type: 'none' };
+          const u = url.trim();
+          if (u.startsWith('data:video')) return { type: 'local', url: u };
+          const yt = u.match(/(?:youtube\\.com\\/(?:watch\\?.*v=|embed\\/|shorts\\/)|youtu\\.be\\/)([a-zA-Z0-9_-]{11})/);
+          if (yt) {
+            return {
+              type: 'youtube',
+              id: yt[1],
+              thumbMax: 'https://i.ytimg.com/vi/' + yt[1] + '/maxresdefault.jpg',
+              thumbHq: 'https://i.ytimg.com/vi/' + yt[1] + '/hqdefault.jpg',
+              embedUrl: 'https://www.youtube-nocookie.com/embed/' + yt[1] + '?autoplay=1&rel=0&playsinline=1'
+            };
+          }
+          const vm = u.match(/vimeo\\.com\\/(?:video\\/)?(\\d+)/);
+          if (vm) return { type: 'vimeo', id: vm[1], embedUrl: 'https://player.vimeo.com/video/' + vm[1] + '?autoplay=1' };
+          if (/\\.(mp4|webm|ogg)(\\?.*)?$/i.test(u)) return { type: 'direct', url: u };
+          return { type: 'unknown', url: u };
+        }
+
+        // Construit le HTML d'une façade vidéo propre (utilisé dans les blocs Vidéo, les Hotspots et les Marqueurs)
+        window.buildVideoFacadeHTML = function(src, poster, caption, uidStr) {
+          const info = parseVideo(src);
+          if (info.type === 'none') return '';
+
+          let mediaPreviewHTML = '';
+          if (poster) {
+            mediaPreviewHTML = '<img src="' + esc(poster) + '" alt="Couverture vidéo">';
+          } else if (info.type === 'youtube') {
+            mediaPreviewHTML = '<img src="' + esc(info.thumbMax) + '" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=\\'' + esc(info.thumbHq) + '\\';}" alt="Aperçu vidéo">';
+          } else if (info.type === 'direct' || info.type === 'local') {
+            mediaPreviewHTML = '<video class="sr-vfacade-hovervid" src="' + esc(info.url) + '" muted loop playsinline preload="metadata"></video>';
+          } else {
+            mediaPreviewHTML = '<div style="position:absolute;inset:0;background:linear-gradient(135deg,#1e293b,#0f172a);"></div>';
+          }
+
+          return '<div class="sr-vfacade-root" data-vsrc="' + esc(src) + '" data-vposter="' + esc(poster || '') + '">' +
+            '<div class="sr-vfacade-box">' +
+              '<div class="sr-vfacade-cover sr-vfacade-trigger" role="button" tabindex="0" aria-label="Lire la vidéo">' +
+                mediaPreviewHTML +
+                '<div class="sr-vfacade-grad"></div>' +
+                '<div class="sr-vfacade-play"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" style="margin-left:3px;"><polygon points="6 4 20 12 6 20 6 4"/></svg></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="sr-vfacade-bar">' +
+              '<span>' + esc(caption || '') + '</span>' +
+              '<button type="button" class="sr-vfacade-close">&times; Fermer la vidéo</button>' +
+            '</div>' +
+          '</div>';
+        };
+
+        // Active les interactions sur toutes les façades vidéo d'un conteneur
+        window.initVideoFacadesInElement = function(container) {
+          container.querySelectorAll('.sr-vfacade-root').forEach(root => {
+            if (root.dataset.vinit) return;
+            root.dataset.vinit = '1';
+
+            const box = root.querySelector('.sr-vfacade-box');
+            const closeBtn = root.querySelector('.sr-vfacade-close');
+            const src = root.dataset.vsrc;
+            const info = parseVideo(src);
+            const initialCoverHTML = box.innerHTML;
+
+            function bindCoverEvents() {
+              const trigger = box.querySelector('.sr-vfacade-trigger');
+              if (!trigger) return;
+
+              // Aperçu muet au survol pour vidéos directes / locales
+              const hoverVid = trigger.querySelector('.sr-vfacade-hovervid');
+              if (hoverVid) {
+                trigger.addEventListener('mouseenter', () => { hoverVid.play().catch(() => {}); });
+                trigger.addEventListener('mouseleave', () => { hoverVid.pause(); hoverVid.currentTime = 0; });
+              }
+
+              const launch = () => {
+                if (info.type === 'youtube') {
+                  box.innerHTML = '<iframe class="sr-vfacade-iframe" src="' + esc(info.embedUrl) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+                } else if (info.type === 'vimeo') {
+                  box.innerHTML = '<iframe class="sr-vfacade-iframe" src="' + esc(info.embedUrl) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>';
+                } else if (info.type === 'direct' || info.type === 'local') {
+                  box.innerHTML = '<video class="sr-vfacade-native" src="' + esc(info.url) + '" controls autoplay playsinline></video>';
+                } else {
+                  box.innerHTML = '<iframe class="sr-vfacade-iframe" src="' + esc(src) + '" allowfullscreen></iframe>';
+                }
+                closeBtn.classList.add('visible');
+              };
+
+              trigger.addEventListener('click', launch);
+              trigger.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); launch(); } });
+            }
+
+            closeBtn.addEventListener('click', () => {
+              box.innerHTML = initialCoverHTML;
+              closeBtn.classList.remove('visible');
+              bindCoverEvents();
+            });
+
+            bindCoverEvents();
+          });
+        };
+
+        window.mountStudioRecitViewer = function(rootEl, data) {
+          const isHoriz = data.orientation === 'horizontal';
+          const themeClass = 'theme-' + (data.theme || 'moderne');
+          rootEl.innerHTML = '';
+
+          const viewer = document.createElement('div');
+          viewer.className = 'sr-viewer ' + themeClass + (isHoriz ? ' sr-horizontal' : ' sr-vertical');
+
+          const track = document.createElement('div');
+          track.className = isHoriz ? 'sr-slides-track' : 'sr-vertical-track';
+
+          data.blocks.forEach((b, idx) => {
+            const sec = document.createElement('section');
+            sec.className = 'sr-block' + (b.type === 'cover' ? ' sr-block-cover' : '');
+            sec.innerHTML = renderBlockHTML(b, idx);
+            track.appendChild(sec);
+          });
+          viewer.appendChild(track);
+
+          // Navigation horizontale
+          if (isHoriz && data.blocks.length > 1) {
+            const nav = document.createElement('div');
+            nav.className = 'sr-horiz-nav';
+            nav.innerHTML = '<button class="sr-prev-slide" title="Précédent">&#8592;</button><span class="sr-slide-counter">1 / ' + data.blocks.length + '</span><button class="sr-next-slide" title="Suivant">&#8594;</button>';
+            viewer.appendChild(nav);
+
+            let currentSlide = 0;
+            const updateCounter = () => { nav.querySelector('.sr-slide-counter').textContent = (currentSlide + 1) + ' / ' + data.blocks.length; };
+            const goTo = (i) => {
+              currentSlide = Math.max(0, Math.min(data.blocks.length - 1, i));
+              track.scrollTo({ left: currentSlide * window.innerWidth, behavior: 'smooth' });
+              updateCounter();
+            };
+            nav.querySelector('.sr-prev-slide').onclick = () => goTo(currentSlide - 1);
+            nav.querySelector('.sr-next-slide').onclick = () => goTo(currentSlide + 1);
+            track.addEventListener('scroll', () => {
+              currentSlide = Math.round(track.scrollLeft / window.innerWidth);
+              updateCounter();
+            });
+            const onKey = (e) => {
+              if (!document.body.contains(viewer)) { window.removeEventListener('keydown', onKey); return; }
+              if (e.key === 'ArrowRight') goTo(currentSlide + 1);
+              if (e.key === 'ArrowLeft') goTo(currentSlide - 1);
+            };
+            window.addEventListener('keydown', onKey);
+          }
+
+          // Modale riche partagée (hotspots, marqueurs, lightbox)
+          const modal = document.createElement('div');
+          modal.className = 'sr-modal-backdrop';
+          modal.innerHTML = '<div class="sr-modal-card"><button class="sr-modal-close" style="position:absolute;top:12px;right:12px;background:transparent;border:none;color:var(--sr-muted);cursor:pointer;font-size:22px;line-height:1;">&times;</button><div class="sr-modal-body"></div></div>';
+          const closeModal = () => {
+            modal.classList.remove('open');
+            modal.querySelector('.sr-modal-body').innerHTML = ''; // Stoppe toute vidéo/audio en cours
+          };
+          modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+          modal.querySelector('.sr-modal-close').onclick = closeModal;
+          viewer.appendChild(modal);
+
+          function openRichModal(item) {
+            const body = modal.querySelector('.sr-modal-body');
+            let html = '';
+            if (item.title) html += '<h3 style="font-size:1.35rem;font-weight:700;margin:0 0 0.75rem;padding-right:1.5rem;">' + esc(item.title) + '</h3>';
+            if (item.image) html += '<img src="' + esc(item.image) + '" style="width:100%;max-height:300px;object-fit:cover;border-radius:10px;margin-bottom:0.85rem;">';
+            if (item.description) html += '<p style="margin:0 0 0.85rem;white-space:pre-line;color:var(--sr-text);">' + esc(item.description) + '</p>';
+            if (item.videoUrl) html += '<div style="margin-bottom:0.85rem;">' + window.buildVideoFacadeHTML(item.videoUrl, item.videoPoster || '', '', 'modal-vid') + '</div>';
+            if (item.audio) html += '<audio controls src="' + esc(item.audio) + '" style="width:100%;margin-bottom:0.85rem;"></audio>';
+            if (item.linkUrl) html += '<a href="' + esc(item.linkUrl) + '" target="_blank" rel="noopener" style="display:inline-block;padding:0.5rem 1rem;border-radius:8px;background:var(--sr-accent);color:#fff;text-decoration:none;font-size:0.875rem;font-weight:500;">' + esc(item.linkText || 'Ouvrir le lien') + '</a>';
+            body.innerHTML = html;
+            window.initVideoFacadesInElement(body);
+            modal.classList.add('open');
+          }
+
+          rootEl.appendChild(viewer);
+
+          // Activer toutes les façades vidéo
+          window.initVideoFacadesInElement(viewer);
+
+          // Lightbox images
+          viewer.querySelectorAll('.sr-lightbox-trigger').forEach(img => {
+            img.onclick = () => openRichModal({ image: img.src, title: img.dataset.caption || '' });
+          });
+
+          // Hotspots
+          data.blocks.forEach(b => {
+            if (b.type === 'interactive-image') {
+              b.data.hotspots.forEach(h => {
+                const btn = viewer.querySelector('[data-hotspot-id="' + h.id + '"]');
+                if (btn) btn.onclick = () => openRichModal(h);
+              });
+            }
+          });
+
+          // Cartes Leaflet
+          data.blocks.forEach(b => {
+            if (b.type === 'map' && typeof L !== 'undefined') {
+              const mapEl = viewer.querySelector('#view-map-' + b.id);
+              if (!mapEl) return;
+              const d = b.data;
+              const map = L.map(mapEl).setView(d.center || [48.83, 2.24], d.zoom || 11);
+              const tiles = {
+                osm: ['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', '© OpenStreetMap'],
+                topo: ['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', '© OpenTopoMap'],
+                positron: ['https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', '© CartoDB']
+              };
+              const [url, attr] = tiles[d.basemap] || tiles.osm;
+              L.tileLayer(url, { attribution: attr, maxZoom: 18 }).addTo(map);
+
+              d.markers.forEach(m => {
+                const icon = L.divIcon({
+                  className: '',
+                  html: '<div style="width:20px;height:20px;border-radius:50%;background:' + (m.color||'#2563eb') + ';border:2.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.4);"></div>',
+                  iconSize: [20, 20], iconAnchor: [10, 10]
+                });
+                const mk = L.marker([m.lat, m.lng], { icon }).addTo(map);
+                mk.on('click', () => openRichModal(m));
+
+                const quickBtn = viewer.querySelector('[data-map-goto="' + m.id + '"]');
+                if (quickBtn) {
+                  quickBtn.onclick = () => {
+                    map.flyTo([m.lat, m.lng], Math.max(map.getZoom(), 12), { duration: 0.7 });
+                    setTimeout(() => openRichModal(m), 350);
+                  };
+                }
+              });
+              setTimeout(() => map.invalidateSize(), 200);
+            }
+          });
+
+          // Diaporamas
+          data.blocks.forEach(b => {
+            if (b.type === 'slideshow' && b.data.slides.length > 0) {
+              if (b.data.mode === 'carousel') {
+                const wrap = viewer.querySelector('#carousel-' + b.id);
+                if (!wrap) return;
+                let cur = 0;
+                const img = wrap.querySelector('.sr-carousel-img');
+                const cap = wrap.querySelector('.sr-carousel-cap');
+                const count = wrap.querySelector('.sr-carousel-count');
+                const show = (i) => {
+                  cur = (i + b.data.slides.length) % b.data.slides.length;
+                  img.src = b.data.slides[cur].image;
+                  cap.textContent = b.data.slides[cur].caption || '';
+                  count.textContent = (cur + 1) + ' / ' + b.data.slides.length;
+                };
+                wrap.querySelector('.sr-c-prev').onclick = () => show(cur - 1);
+                wrap.querySelector('.sr-c-next').onclick = () => show(cur + 1);
+              } else {
+                const stage = viewer.querySelector('#stack-' + b.id);
+                if (!stage) return;
+                let order = b.data.slides.map((_, i) => i);
+                const layout = () => {
+                  const cards = stage.querySelectorAll('.sr-stack-card');
+                  order.forEach((slideIdx, pos) => {
+                    const card = cards[slideIdx];
+                    const rot = pos === 0 ? 0 : (pos % 2 === 0 ? 3 : -3);
+                    const offset = Math.min(pos, 3) * 8;
+                    const scale = 1 - Math.min(pos, 3) * 0.04;
+                    card.style.zIndex = order.length - pos;
+                    card.style.transform = 'translateY(' + offset + 'px) scale(' + scale + ') rotate(' + rot + 'deg)';
+                    card.style.opacity = pos > 3 ? 0 : 1;
+                  });
+                };
+                layout();
+                stage.onclick = () => { order.push(order.shift()); layout(); };
+              }
+            }
+          });
+
+          // Comparateur Avant/Après
+          viewer.querySelectorAll('.sr-compare').forEach(comp => {
+            const after = comp.querySelector('.sr-compare-after');
+            const handle = comp.querySelector('.sr-compare-handle');
+            const update = (clientX) => {
+              const rect = comp.getBoundingClientRect();
+              const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+              after.style.clipPath = 'inset(0 0 0 ' + pct + '%)';
+              handle.style.left = pct + '%';
+            };
+            let dragging = false;
+            comp.addEventListener('pointerdown', (e) => { dragging = true; comp.setPointerCapture(e.pointerId); update(e.clientX); });
+            comp.addEventListener('pointermove', (e) => { if (dragging) update(e.clientX); });
+            comp.addEventListener('pointerup', () => { dragging = false; });
+          });
+        };
+
+        function renderBlockHTML(b) {
+          const d = b.data;
+          switch (b.type) {
+            case 'cover':
+              return '<div class="sr-cover" style="' + (d.image ? 'background-image:url(' + esc(d.image) + ');' : '') + 'text-align:' + (d.align || 'center') + ';">' +
+                '<div class="sr-cover-overlay" style="opacity:' + (d.overlayOpacity ?? 0.4) + ';"></div>' +
+                '<div class="sr-cover-content">' +
+                  (d.kicker ? '<div class="sr-cover-kicker">' + esc(d.kicker) + '</div>' : '') +
+                  '<h1>' + esc(d.title) + '</h1>' +
+                  (d.subtitle ? '<p>' + esc(d.subtitle) + '</p>' : '') +
+                '</div></div>';
+
+            case 'text': {
+              const alignStyle = d.layout === 'centered' ? 'text-align:center;' : '';
+              const boxClass = d.layout === 'boxed' ? ' sr-text-boxed' : '';
+              return '<div class="sr-container' + boxClass + '" style="' + alignStyle + '">' +
+                (d.title ? '<h2 style="font-size:1.85rem;font-weight:700;margin:0 0 1.25rem;">' + esc(d.title) + '</h2>' : '') +
+                '<div class="sr-richtext">' + (d.html || '') + '</div></div>';
+            }
+
+            case 'image': {
+              const st = d.style || d.width || 'normal';
+              const cls = st === 'full' ? 'sr-container-full' : (st === 'large' ? 'sr-container-large' : 'sr-container');
+              const cardWrap = st === 'card' ? 'padding:1rem;background:var(--sr-surface);border:1px solid var(--sr-border);border-radius:16px;' : '';
+              return '<div class="' + cls + '"><div style="' + cardWrap + '">' +
+                (d.image ? '<img src="' + esc(d.image) + '" data-caption="' + esc(d.caption || '') + '" class="sr-lightbox-trigger" style="width:100%;border-radius:' + (st==='full'?'0':'12px') + ';cursor:zoom-in;display:block;">' : '') +
+                ((d.caption || d.credit) ? '<p style="font-size:0.875rem;color:var(--sr-muted);margin-top:0.75rem;text-align:center;">' + esc(d.caption || '') + (d.credit ? ' <em style="opacity:0.8;">(' + esc(d.credit) + ')</em>' : '') + '</p>' : '') +
+                '</div></div>';
+            }
+
+            case 'video':
+              return '<div class="sr-container-large">' +
+                (d.title ? '<h2 style="font-size:1.75rem;font-weight:700;margin:0 0 1rem;">' + esc(d.title) + '</h2>' : '') +
+                window.buildVideoFacadeHTML(d.src, d.poster, d.caption, b.id) +
+                '</div>';
+
+            case 'interactive-image':
+              return '<div class="sr-container-large">' +
+                (d.title ? '<h2 style="font-size:1.75rem;font-weight:700;margin:0 0 1rem;">' + esc(d.title) + '</h2>' : '') +
+                (d.image ? '<div class="sr-hotspot-wrap"><img src="' + esc(d.image) + '" style="width:100%;display:block;">' +
+                  d.hotspots.map((h, i) => '<button class="sr-hotspot-btn" data-hotspot-id="' + h.id + '" style="left:' + h.x + '%;top:' + h.y + '%;background:' + (h.color||'#2563eb') + ';" title="' + esc(h.title) + '">' + (h.icon === 'number' ? (i + 1) : (HOTSPOT_ICONS[h.icon] || HOTSPOT_ICONS.plus)) + '</button>').join('') +
+                '</div>' : '') +
+                (d.caption ? '<p style="font-size:0.875rem;color:var(--sr-muted);margin-top:0.75rem;">' + esc(d.caption) + '</p>' : '') +
+                '</div>';
+
+            case 'map':
+              return '<div class="sr-container-large">' +
+                (d.title ? '<h2 style="font-size:1.75rem;font-weight:700;margin:0 0 1rem;">' + esc(d.title) + '</h2>' : '') +
+                '<div id="view-map-' + b.id + '" style="width:100%;height:440px;border-radius:14px;border:1px solid var(--sr-border);z-index:1;"></div>' +
+                (d.markers.length ? '<div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.85rem;">' +
+                  d.markers.map(m => '<button data-map-goto="' + m.id + '" style="padding:0.4rem 0.85rem;border-radius:9999px;border:1px solid var(--sr-border);background:var(--sr-surface);color:var(--sr-text);font-size:0.8rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;"><span style="width:8px;height:8px;border-radius:50%;background:' + (m.color||'#2563eb') + ';"></span>' + esc(m.title) + '</button>').join('') +
+                '</div>' : '') +
+                '</div>';
+
+            case 'slideshow':
+              if (!d.slides.length) return '';
+              if (d.mode === 'carousel') {
+                return '<div class="sr-container-large">' +
+                  (d.title ? '<h2 style="font-size:1.75rem;font-weight:700;margin:0 0 1rem;">' + esc(d.title) + '</h2>' : '') +
+                  '<div class="sr-carousel" id="carousel-' + b.id + '">' +
+                    '<img class="sr-carousel-img" src="' + esc(d.slides[0].image) + '">' +
+                    '<button class="sr-carousel-btn sr-c-prev" style="left:12px;">&#8592;</button>' +
+                    '<button class="sr-carousel-btn sr-c-next" style="right:12px;">&#8594;</button>' +
+                    '<div style="padding:0.75rem 1rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;font-size:0.875rem;color:var(--sr-muted);">' +
+                      '<span class="sr-carousel-cap">' + esc(d.slides[0].caption || '') + '</span>' +
+                      '<span class="sr-carousel-count" style="font-weight:600;white-space:nowrap;">1 / ' + d.slides.length + '</span>' +
+                    '</div>' +
+                  '</div></div>';
+              }
+              return '<div class="sr-container">' +
+                (d.title ? '<h2 style="font-size:1.75rem;font-weight:700;margin:0 0 0.5rem;text-align:center;">' + esc(d.title) + '</h2>' : '') +
+                '<p style="text-align:center;font-size:0.8rem;color:var(--sr-muted);margin:0 0 1rem;">Cliquez sur la pile pour feuilleter les cartes</p>' +
+                '<div class="sr-stack-stage" id="stack-' + b.id + '">' +
+                  d.slides.map(s => '<div class="sr-stack-card"><img src="' + esc(s.image) + '">' + (s.caption ? '<div class="sr-stack-caption">' + esc(s.caption) + '</div>' : '') + '</div>').join('') +
+                '</div></div>';
+
+            case 'compare':
+              if (!d.beforeImage || !d.afterImage) return '';
+              return '<div class="sr-container-large">' +
+                (d.title ? '<h2 style="font-size:1.75rem;font-weight:700;margin:0 0 1rem;">' + esc(d.title) + '</h2>' : '') +
+                '<div class="sr-compare">' +
+                  '<img src="' + esc(d.beforeImage) + '">' +
+                  '<div class="sr-compare-after" style="clip-path:inset(0 0 0 50%);"><img src="' + esc(d.afterImage) + '"></div>' +
+                  '<div class="sr-compare-handle" style="left:50%;"><div class="sr-compare-knob">&#8596;</div></div>' +
+                  (d.beforeLabel ? '<span class="sr-compare-tag" style="left:12px;">' + esc(d.beforeLabel) + '</span>' : '') +
+                  (d.afterLabel ? '<span class="sr-compare-tag" style="right:12px;">' + esc(d.afterLabel) + '</span>' : '') +
+                '</div></div>';
+
+            case 'audio':
+              return '<div class="sr-container"><div style="padding:1.5rem;border-radius:14px;background:var(--sr-surface);border:1px solid var(--sr-border);">' +
+                (d.title ? '<h3 style="font-size:1.2rem;font-weight:600;margin:0 0 0.75rem;">' + esc(d.title) + '</h3>' : '') +
+                (d.src ? '<audio controls src="' + esc(d.src) + '" style="width:100%;"></audio>' : '') +
+                (d.description ? '<p style="margin:0.85rem 0 0;font-size:0.9rem;color:var(--sr-muted);white-space:pre-line;">' + esc(d.description) + '</p>' : '') +
+                '</div></div>';
+
+            case 'embed': {
+              const raw = (d.code || '').trim();
+              if (!raw) return '';
+              const h = d.height || 420;
+              const inner = raw.startsWith('<')
+                ? raw
+                : '<iframe src="' + esc(raw) + '" style="width:100%;height:' + h + 'px;border:0;border-radius:12px;" allowfullscreen></iframe>';
+              return '<div class="sr-container-large">' +
+                (d.title ? '<h2 style="font-size:1.75rem;font-weight:700;margin:0 0 1rem;">' + esc(d.title) + '</h2>' : '') +
+                '<div style="border-radius:12px;overflow:hidden;border:1px solid var(--sr-border);">' + inner + '</div>' +
+                (d.caption ? '<p style="font-size:0.875rem;color:var(--sr-muted);margin-top:0.75rem;text-align:center;">' + esc(d.caption) + '</p>' : '') +
+                '</div>';
+            }
+          }
+          return '';
+        }
+      })();
+      `;
+    }
+
+    /* =========================================================================
+       9. EXPORT HTML AUTONOME (LECTURE SEULE + DONNÉES RÉIMPORTABLES)
+       ========================================================================= */
+    function exportStandaloneHTML() {
+      const safeJson = JSON.stringify(project).replace(/<\/script>/gi, '<\\/script>');
+      const html = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(project.title || 'Présentation interactive')}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""><\/script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; }
+    @keyframes hotspot-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.75); }
+      70% { box-shadow: 0 0 0 12px rgba(255, 255, 255, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+    }
+    ${getViewerCSS()}
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="application/json" id="studio-recit-data">${safeJson}<\/script>
+  <script>
+    ${getViewerScriptBody()}
+    window.addEventListener('DOMContentLoaded', function() {
+      var data = JSON.parse(document.getElementById('studio-recit-data').textContent);
+      window.mountStudioRecitViewer(document.getElementById('app'), data);
+    });
+  <\/script>
+</body>
+</html>`;
+
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = slugify(project.title) + '.html';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Présentation HTML autonome exportée', 'success');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
