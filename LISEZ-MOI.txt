@@ -1,0 +1,19 @@
+CHAPITRE 1 : ESPACES ET PAYSAGES DE L'URBANISATION DANS LE MONDE
+
+Mettre en ligne
+Déposez tout le contenu de ce dossier chez un hébergeur de pages web en https
+(espace web de l'établissement, GitHub Pages, Netlify...). index.html doit être à la racine.
+Un double-clic sur index.html depuis l'ordinateur ne suffit pas : le site doit être en ligne.
+
+Capturer une image de YouTube (Chrome ou Edge sur ordinateur)
+1. Lancez la vidéo dans l'atelier.
+2. Cliquez sur « Capturer cette image » et acceptez de partager cet onglet (une seule fois).
+3. Capturez pendant la lecture : en pause, YouTube affiche ses boutons sur l'image.
+
+Sauvegarder et partager avec les élèves
+Vos captures restent dans le navigateur de cet ordinateur.
+1. Cliquez sur « Sauvegarder dans un fichier » : vous obtenez atelier.json.
+2. Pour changer d'ordinateur : « Ouvrir une sauvegarde ».
+3. Pour que les élèves voient votre frise : placez atelier.json à côté de index.html chez l'hébergeur.
+   Toute personne ayant l'adresse du site pourra alors la voir.
+   Les modifications des élèves restent sur leur propre appareil.
