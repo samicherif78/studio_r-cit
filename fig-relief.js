@@ -2,7 +2,7 @@
 import*as T from'./atlas/lib/three.module.js';
 import{VILLES}from'./donnees.js';
 import{HAUT,TERRES,POS}from'./planisphere.js';
-import{couleur,nb,doux,anime,calme}from'./outils.js';
+import{couleur,nb,doux,anime,calme}from'./outils.js?v=7';
 const R=6.4,ECH=3.7,N=Object.keys(VILLES);
 export function relief(cadre){
 const g=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});g.shadowMap.enabled=true;g.shadowMap.type=T.PCFShadowMap;cadre.prepend(g.domElement);g.domElement.setAttribute('aria-hidden','true');

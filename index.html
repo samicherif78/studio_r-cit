@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Monoton&family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="fig.css"><link rel="stylesheet" href="atelier.css?v=6"><link rel="stylesheet" href="rues.css?v=6"><style>
+<link rel="stylesheet" href="fig.css?v=7"><link rel="stylesheet" href="atelier.css?v=7"><link rel="stylesheet" href="rues.css?v=7"><style>
 body{margin:0;background:var(--nuit);color:var(--ink);color-scheme:dark;font:400 17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--vif);outline-offset:2px}
 body>header{position:sticky;top:0;z-index:9;height:60px;background:#122227;display:flex;align-items:center;padding:0 max(8px,1.5vw);overflow-x:auto;scrollbar-width:none}
@@ -39,8 +39,8 @@ summary{min-height:44px;cursor:pointer;font-weight:600;display:flex;align-items:
 <main id="monde" hidden><h1>1. Un monde de villes géantes</h1>
 <section class="ecran1"><h2>Depuis 1920, les villes ont gagné 4,4 milliards d’habitants</h2><div id="f1"></div></section>
 <section class="ecran1"><h2>Qui vit en ville, qui vit à la campagne ?</h2><div id="f2"></div></section>
-<section class="ecran1"><h2>Les plus grandes villes sont passées de l’Europe à l’Asie</h2><p class="intro">Plus la colonne est haute, plus la ville est peuplée, en millions d’habitants. Faites glisser la carte pour la tourner.</p><div id="f3"></div></section>
-<section class="ecran1"><h2>Le grand basculement des dix plus grandes villes</h2><div id="f4"></div>
+<section class="ecran1"><h2>Où sont les plus grandes villes du monde ?</h2><p class="intro">Plus la colonne est haute, plus la ville est peuplée, en millions d’habitants. Faites glisser la carte pour la tourner.</p><div id="f3"></div></section>
+<section class="ecran1"><h2>Les dix plus grandes villes, de 1900 à 2050</h2><div id="f4"></div>
 <p class="note">La façon de délimiter les villes change entre 1900 et 1920, puis entre 1960 et 1975. D’une date à l’autre, comparez surtout le classement.</p></section>
 <section><h2>Sources et limites</h2><div class="src">
 <p><b>Continents, 1950 à 2050.</b> ONU, <a href="https://population.un.org/wup/">World Urbanization Prospects 2025</a>, fichier 14, définitions nationales de l’urbain. Après 2025, ce sont des projections.</p>
@@ -59,34 +59,31 @@ summary{min-height:44px;cursor:pointer;font-weight:600;display:flex;align-items:
 <div class="sources"><b>En vidéo</b><div class="ligne"><span class="ligne" id="onglets"></span><form class="ligne prof" id="ajoutvideo"><input id="lien" aria-label="Lien YouTube à ajouter" placeholder="Ajouter un lien YouTube" style="width:210px"><button>Ajouter</button></form></div><b>Dans les rues</b><span class="ligne" id="rboutons"></span></div>
 <div class="haut"><div><div id="vues" class="enrue"></div><div class="ecran envideo" id="ecran"><div id="ytboite" hidden><div id="yt"></div></div><video id="lecteur" controls playsinline hidden></video><div class="attente" id="attente"><strong id="nomvideo"></strong><p id="panne">Chargement de YouTube</p><div class="ligne"><a class="bt go" id="surYT" target="_blank" rel="noopener">Regarder sur YouTube</a><label class="bt" for="fvideo">Ouvrir un fichier vidéo<input type="file" id="fvideo" accept="video/*"></label></div></div></div>
 <div class="ligne gestes prof"><button class="go" id="capture" disabled>Capturer cette image</button><span class="ligne" id="pas" hidden><button data-saut="-1" aria-label="Reculer d’une seconde">−1 s</button><button data-saut="1" aria-label="Avancer d’une seconde">+1 s</button><label class="bt" for="fvideo2">Lire un fichier<input type="file" id="fvideo2" accept="video/*"></label></span><label class="bt" for="fimage">Ajouter une image<input type="file" id="fimage" accept="image/*" multiple></label><button id="libre" class="enrue" hidden></button></div>
-<section id="mission"><div id="mlire"><p id="mtexte"></p><div class="ligne"><b id="mcompte" role="status"></b><button class="prof" id="mmodif">Modifier la consigne</button></div></div>
-<form id="mform" hidden><label>Consigne pour les élèves<textarea id="consigne" rows="2"></textarea></label><label>Nombre d’images<input id="maxi" type="number" min="0" max="30"><small>0 : sans limite</small></label><button class="go">Terminer</button></form></section></div>
-<aside><div class="enrue"><div id="rtexte"></div>
-<div id="rcarte"><img src="img/rues-carte.jpg" alt="Image satellite de Mexico situant les quatre lieux"><span style="left:37%;top:30%">Centre de Mexico</span></div>
-<p class="note"><span id="raide">Glissez dans l’image pour regarder autour de vous, cliquez sur les flèches au sol pour avancer. </span>Images : Google Street View. Satellite : image de l’atlas 3D.</p></div>
-<div class="outil prof envideo"><label>Titre de la vidéo<input id="titrevideo"></label>
-<div id="colle"><b>Coller une image</b><label>Moment dans la vidéo<input id="moment" placeholder="2:35" inputmode="text" style="max-width:130px;display:block"></label><p>Capturez l’écran avec <kbd>Windows + Maj + S</kbd> ou <kbd>Ctrl + Cmd + Maj + 4</kbd> sur Mac, revenez ici et collez avec <kbd>Ctrl + V</kbd> ou <kbd>Cmd + V</kbd>.</p></div></div></aside></div>
-<div class="tete"><h3>Ma frise</h3><div class="ligne"><button id="exporter">Sauvegarder dans un fichier</button><label class="bt" for="fimport">Ouvrir une sauvegarde<input type="file" id="fimport" accept=".json,application/json"></label><button class="go" id="projeter" disabled>Projeter la frise</button></div></div>
+<div class="infos enrue"><div id="rtexte"></div><div><div id="rcarte"><img src="img/rues-carte.jpg" alt="Image satellite de Mexico situant les quatre lieux"><span style="left:37%;top:30%">Centre de Mexico</span></div>
+<p class="note"><span id="raide">Glissez dans l’image pour regarder autour de vous, cliquez sur les flèches au sol pour avancer. </span>Images : Google Street View. Satellite : image de l’atlas 3D.</p></div></div>
+<div class="infos prof envideo"><div id="colle"><b>Coller une image</b><label>Moment dans la vidéo<input id="moment" placeholder="2:35" inputmode="text" style="max-width:130px;display:block"></label><p>Capturez l’écran avec <kbd>Windows + Maj + S</kbd> ou <kbd>Ctrl + Cmd + Maj + 4</kbd> sur Mac, revenez ici et collez avec <kbd>Ctrl + V</kbd> ou <kbd>Cmd + V</kbd>.</p></div><label>Titre de la vidéo<input id="titrevideo"></label></div></div>
+<aside><div id="questions"></div></aside></div>
+<div class="tete"><h3>Ma frise <small id="mcompte"></small></h3><div class="ligne"><button id="exporter">Sauvegarder dans un fichier</button><label class="bt" for="fimport">Ouvrir une sauvegarde<input type="file" id="fimport" accept=".json,application/json"></label><button class="go" id="projeter" disabled>Projeter la frise</button></div></div>
 <div class="defile"><div id="frise"><p id="vide">Vos images des rues et des vidéos se placeront ici, sur une seule frise. Faites-les glisser pour changer l’ordre.</p></div></div>
 <p id="etat" role="status" style="margin-top:10px"></p>
-<section id="analyse" hidden><div><div class="planche" id="planche"><img id="image" alt="Capture à analyser" draggable="false"><svg id="calque" aria-hidden="true"></svg></div>
+<section id="analyse"><div id="gimage"><div class="planche" id="planche"><img id="image" alt="Capture à analyser" draggable="false"><svg id="calque" aria-hidden="true"></svg></div>
 <div class="ligne outils prof"><button data-outil="fleche">Flèche</button><button data-outil="cadre">Cadre</button><button data-outil="numero">Numéro</button><button data-outil="texte">Texte</button><input id="mot" aria-label="Texte à placer sur l’image" placeholder="Texte à placer" style="width:190px" hidden><span class="ligne" id="teintes" style="gap:2px"></span><button id="defaire">Annuler</button></div>
 <div class="propre"><div class="deux"><label>Titre de cette image<input id="titre" placeholder="Lieu ou type de paysage"></label><label id="binstant">Moment<input id="instant"></label></div>
 <div class="ligne prof"><button id="avancer">← Placer avant</button><button id="reculer">Placer après →</button></div>
 <div class="ligne"><button id="revoir">Revoir ce moment</button><a class="bt" id="revoirYT" target="_blank" rel="noopener">Revoir sur YouTube</a><span class="prof"><button id="suppr">Supprimer</button></span><span class="ligne" id="sur" hidden>Supprimer cette capture ?<button id="oui">Supprimer</button><button id="non">Garder</button></span></div></div></div>
-<div class="champs"><div><h3>Ma synthèse</h3><p class="note">Un seul cadre pour toutes les images de la frise.</p></div>
-<label>1. Je vois<small>Décrire l’ensemble des images, sans interpréter : bâtiments, routes, espaces verts, habitants.</small><textarea id="decrire" placeholder="Sur ces images, je vois…"></textarea></label>
-<div class="grappe"><label>2. J’explique<small>Dire pourquoi ces paysages sont différents, avec au moins une notion du chapitre.</small><textarea id="expliquer" placeholder="Ces paysages s’expliquent par…"></textarea></label><div class="ligne" id="notions" role="group" aria-label="Notions du chapitre"></div></div>
-<label>3. Je me demande<small>Critiquer : que ne montrent pas ces images ? Qui les a prises, et pour qui ?</small><textarea id="demander" placeholder="On ne voit pas…"></textarea></label><label id="ancien" hidden>Je relie au cours<textarea id="relier"></textarea></label>
-</div></section>
-<section id="bilan" hidden><h3>Conclusion et fiche</h3><div class="bil"><label>Noms ou groupe<input id="groupe" placeholder="Groupe 1"></label><label>Ma conclusion : ma réponse à la consigne<textarea id="conclusion" placeholder="Ces images montrent que…"></textarea></label></div>
-<div class="ligne"><button class="go" id="imprimer">Imprimer la fiche ou l’enregistrer en PDF</button><span id="manque"></span></div></section><div class="suite"><a href="#atlas">Continuer : 3. Atlas 3D de Mexico</a></div></main>
+<div class="champs" id="bilan9"><div class="qcarte" id="q9"></div>
+<label>Notre synthèse<textarea id="synthese" placeholder="À l’échelle mondiale, l’urbanisation progresse…"></textarea></label>
+<div class="grappe"><b>Notions utilisées</b><div class="ligne" id="notions" role="group" aria-label="Notions du chapitre"></div></div>
+<label>Noms ou groupe<input id="groupe" placeholder="Groupe 1"></label>
+<div class="ligne"><button class="go" id="imprimer">Imprimer la fiche ou l’enregistrer en PDF</button></div></div></section>
+<div class="suite"><a href="#atlas">Continuer : 3. Atlas 3D de Mexico</a></div></main>
 <article id="fiche"></article>
 <div id="proj" role="dialog" aria-modal="true" aria-label="Projection de la frise" hidden><div class="img"><div class="cadre" id="pcadre"><img id="pimg" alt=""><svg id="pcalque" aria-hidden="true"></svg></div></div><aside><div id="ptexte" style="display:grid;gap:16px"></div><div class="ligne"><button id="pprec">Précédente</button><button id="psuiv">Suivante</button><span id="pnum"></span><button id="pferme">Fermer</button></div></aside></div>
 <script src="local.js"></script><script type="module">
-import{courbe}from'./fig-courbe.js';import{planisphere}from'./fig-planisphere.js';import{repartition}from'./fig-repartition.js';import{bascule}from'./fig-bascule.js';
-import{rues}from'./rues.js?v=6';import{atelier,source}from'./atelier.js?v=6';
-import{ANNEES,REGIONS,MONDE,PALMARES}from'./donnees.js';import{NOMS,nb}from'./outils.js';
+import{courbe}from'./fig-courbe.js?v=7';import{planisphere}from'./fig-planisphere.js';import{repartition}from'./fig-repartition.js?v=7';import{bascule}from'./fig-bascule.js?v=7';
+import{rues}from'./rues.js?v=7';import{atelier,source}from'./atelier.js?v=7';
+import{carte,deroule}from'./questions.js?v=7';
+import{ANNEES,REGIONS,MONDE,PALMARES}from'./donnees.js';import{NOMS,nb}from'./outils.js?v=7';
 const $=i=>document.getElementById(i);
 const K=Object.keys(NOMS);$('tb').innerHTML='<tr><th>Année</th>'+K.map(k=>`<th>${NOMS[k]}</th>`).join('')+'<th>Monde urbain</th><th>Monde total</th></tr>'+ANNEES.map((a,i)=>`<tr><td>${a}</td>${K.map(k=>`<td>${nb(REGIONS[k].u[i])}</td>`).join('')}<td>${nb(MONDE.u[i])}</td><td>${nb(MONDE.t[i])}</td></tr>`).join('');
 $('tv').innerHTML=Object.entries(PALMARES).map(([a,l])=>`<tr><td><b>${a}</b></td>${l.slice(0,12).map(q=>`<td>${q[0]} ${nb(q[1],1)}</td>`).join('')}</tr>`).join('');
@@ -97,7 +94,10 @@ async function ouvre(id){const n=++tour,s=$(id).querySelector('.scene');try{cons
 function va(){const h=location.hash.slice(1),id=DANS[h]||(PAGES.includes(h)?h:'accueil');tour++;try{ouverte?.remove?.()}catch{}ouverte=null;
  for(const p of PAGES)$(p).hidden=p!=id;document.querySelectorAll('body>header a').forEach(a=>{const o=a.hash=='#'+id;o?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(o)a.parentNode.scrollLeft=a.offsetLeft-60});scrollTo(0,0);
  if(id=='monde'&&!faites){faites=true;courbe($('f1'));repartition($('f2'));planisphere($('f3'));bascule($('f4'))}
- self.pauseAtelier?.();if(id=='paysages'){rues(()=>source('rues'));atelier();if(DANS[h])source(h)}
+ self.pauseAtelier?.();if(id=='paysages'){rues(()=>source('rues'));atelier();pose();if(DANS[h])source(h)}
  }
+let posees=false;
+function pose(){if(posees)return;posees=true;$('q9').innerHTML=carte(9);
+ deroule($('questions'),n=>{if(n<7)source('videos');else if(n==7)source('rues');if(n==9)$('bilan9').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})})}
 addEventListener('hashchange',va);va();
 </script></body></html>

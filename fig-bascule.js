@@ -1,10 +1,10 @@
 // Figure 4. Les dix plus grandes villes à six dates, reliées par des rubans. D'après le document « Flux urbains ».
 import{VILLES,PALMARES}from'./donnees.js';
-import{NOMS,nb,lecteur,ruban}from'./outils.js';
+import{NOMS,nb,lecteur,ruban}from'./outils.js?v=7';import{carte}from'./questions.js?v=7';
 const D=[1900,1950,1975,2000,2025,2050],O=['EU','NA','LA','AF','AS'],TOP=D.map(a=>PALMARES[a].slice(0,10).map(([n,p])=>({n,p,k:VILLES[n][2]})));
 export function bascule(el){el.classList.add('fig','bascule');
-el.innerHTML=`<div class="modes"><button data-m="c" aria-pressed="true">Par continent</button><button data-m="v" aria-pressed="false">Par ville</button><p role="status"></p></div><div class="rail"><div class="cadre"><svg role="img" aria-label="Les dix plus grandes villes du monde à six dates, de 1900 à 2050. Les valeurs sont dans le tableau en bas de page."></svg></div></div>`;
-const v=el.querySelector('svg'),st=el.querySelector('p');let mode='c',choix='',t=5,W=0,H=0;
+el.innerHTML=`<div class="qdeux"><div class="qcarte">${carte(2)}</div><div class="qcarte">${carte(3)}</div></div><div class="modes"><button data-m="c" aria-pressed="true">Par continent</button><button data-m="v" aria-pressed="false">Par ville</button><p role="status"></p></div><div class="rail"><div class="cadre"><svg role="img" aria-label="Les dix plus grandes villes du monde à six dates, de 1900 à 2050. Les valeurs sont dans le tableau en bas de page."></svg></div></div>`;
+const v=el.querySelector('svg'),st=el.querySelector('.modes p');let mode='c',choix='',t=5,W=0,H=0;
 const phrase=()=>{if(!choix)return mode=='c'?'Sur les dix plus grandes villes, combien par continent ? Cliquez sur un continent.':'Chaque ruban suit une ville. Cliquez sur une ville pour la suivre.';
  if(mode=='c')return`${NOMS[choix]} : ${TOP.map((l,i)=>`${l.filter(x=>x.k==choix).length} en ${D[i]}`).join(', ')}.`;
  const l=TOP.map((l,i)=>[D[i],l.findIndex(x=>x.n==choix)]).filter(x=>x[1]>=0);return`${choix} : ${l.map(([a,r])=>`${r?r+1+'ᵉ':'1ʳᵉ'} en ${a}`).join(', ')}.`};

@@ -1,7 +1,7 @@
 // Dessin de secours du planisphère, sans 3D : cercles de surface proportionnelle à la population.
 import{VILLES}from'./donnees.js';
 import{HAUT,TERRES,POS}from'./planisphere.js';
-import{couleur}from'./outils.js';
+import{couleur}from'./outils.js?v=7';
 // places plus éloignées, reliées par un trait, pour les villes serrées d'Asie du Sud
 const LOIN=[['center',0,6],['center',-1.5,8],['center',2,8],['center',0,-6],['center',-2,-8],['center',3,-8],['center',0,-10],['center',4,-10]];
 export function cercles(cadre){const N=Object.keys(VILLES),x=cadre.querySelector('canvas:last-of-type').getContext('2d'),terre=new Path2D(TERRES);let W=0,H=0,s=1,ox=0,oy=0,vis=[];

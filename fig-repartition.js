@@ -1,13 +1,13 @@
 // Figure 2. Où vivent les habitants : monde, puis ville ou campagne, puis continents. D'après le document « Flux urbains ».
 import{ANNEES as A,REGIONS,MONDE}from'./donnees.js';
-import{NOMS,nb,val,lecteur,ruban}from'./outils.js';
+import{NOMS,nb,val,lecteur,ruban}from'./outils.js?v=7';import{carte}from'./questions.js?v=7';
 const K=['AS','AF','EU','LA','NA','OC'],MAX=9665;
 const gros=(x,et)=>x>=1000?nb(x/1000,2)+(et?' Md':' milliards'):nb(x)+(et?' M':' millions');
 // échelle fixe : la plus grande qui fasse tenir 2050, chaque continent gardant la place de son nom
 const echelle=(h,slot)=>{let e=h/MAX;for(let i=0;i<30;i++){const s=K.reduce((s,k)=>s+Math.max(slot,REGIONS[k].t.at(-1)*e),0);if(s<=h)break;e*=.97}return e};
 export function repartition(el){el.classList.add('fig','flux');
-el.innerHTML=`<div class="tete"><div class="an"></div><p></p></div><div class="cadre"><svg role="img" aria-label="Répartition des habitants du monde entre villes et campagnes, puis par continent. Les valeurs sont dans le tableau en bas de page."></svg></div>`;
-const q=s=>el.querySelector(s),v=q('svg'),an=q('.an'),tx=q('.tete p');let W=0,H=0,choix='',t=2050;
+el.innerHTML=`<div class="tete"><div class="an"></div><p></p><div class="qcarte">${carte(1)}</div></div><div class="cadre"><svg role="img" aria-label="Répartition des habitants du monde entre villes et campagnes, puis par continent. Les valeurs sont dans le tableau en bas de page."></svg></div>`;
+const q=s=>el.querySelector(s),v=q('svg'),an=q('.an'),tx=q('.tete>p');let W=0,H=0,choix='',t=2025;
 function rendu(a){t=a;if(!W)return;const et=W<620,n=Math.round(t),R=Object.fromEntries(K.map(k=>{const T=val(A,REGIONS[k].t,t),u=val(A,REGIONS[k].u,t);return[k,{T,u,r:T-u}]}));
  const T=K.reduce((s,k)=>s+R[k].T,0),U=K.reduce((s,k)=>s+R[k].u,0);
  an.textContent=n;tx.innerHTML=choix?`<b>${NOMS[choix]}</b> : ${nb(R[choix].u/R[choix].T*100)} % des habitants ${n>2025?'vivraient':'vivent'} en ville.<br><b>${nb(R[choix].u/U*100)} citadins du monde sur 100</b> y ${n>2025?'habiteraient':'habitent'}.`:`${n>2025?'Prévision : ':''}<b>${nb(U/T*100)} habitants sur 100</b> ${n>2025?'vivraient':'vivent'} en ville.<br>${U>T/2?'Les citadins sont les plus nombreux.':'Les ruraux sont les plus nombreux.'}`;
@@ -23,5 +23,5 @@ function rendu(a){t=a;if(!W)return;const et=W<620,n=Math.round(t),R=Object.fromE
  v.setAttribute('viewBox',`0 0 ${W} ${H}`);
  v.innerHTML=o+r+bloc(0,y0,T*e,'var(--ink)',`Monde${et?'':' : '+gros(T)}`,0,'start')+bloc(X[1],yu,U*e,'var(--vif)',`En ville : ${gros(U,et)}`,cx,'middle')+bloc(X[1],yr,(T-U)*e,'#6f8f95',`À la campagne : ${gros(T-U,et)}`,cx,'middle')+n2}
 v.onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k||'';choix=choix==k?'':k;rendu(t)};
-const L=lecteur(el,{min:1920,max:2050,pas:1,duree:18,nom:'Année',rendu});
+const L=lecteur(el,{min:1920,max:2050,pas:1,duree:18,nom:'Année',rendu,repere:2025});
 new ResizeObserver(()=>{if(v.clientWidth&&(v.clientWidth!=W||v.clientHeight!=H)){W=v.clientWidth;H=v.clientHeight;rendu(t)}}).observe(v);L.montre()}

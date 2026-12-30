@@ -1,6 +1,6 @@
 // Figure 3. Planisphère des grandes villes, avec lecteur. En relief si l'ordinateur le permet, sinon avec des cercles.
 import{VILLES,PALMARES}from'./donnees.js';
-import{NOMS,couleur,nb,calme,doux,anime,bulle,plein}from'./outils.js';
+import{NOMS,couleur,nb,calme,doux,anime,bulle,plein}from'./outils.js?v=7';
 export function planisphere(el){el.classList.add('fig','plani');
 const AN=Object.keys(PALMARES).map(Number),N=Object.keys(VILLES);
 el.innerHTML=`<div class="corps"><div class="cadre"><canvas role="img" aria-label="Planisphère des plus grandes villes. Le classement est donné à côté."></canvas></div><div class="cote"><div class="an"></div><ol></ol></div></div>

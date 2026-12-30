@@ -13,10 +13,11 @@ export function bulle(fig){const b=document.createElement('div');b.className='bu
 // bouton plein écran ; masqué si le navigateur ne le permet pas (iPhone)
 export function plein(b,fig){if(!fig.requestFullscreen){b.hidden=true;return}b.onclick=()=>document.fullscreenElement?document.exitFullscreen():fig.requestFullscreen().catch(()=>{});fig.addEventListener('fullscreenchange',()=>b.textContent=document.fullscreenElement==fig?'Quitter le plein écran':'Plein écran')}
 // barre de lecture commune : t avance de min à max en « duree » secondes
-export function lecteur(el,{min,max,pas,duree,nom,rendu,texte}){const d=document.createElement('div');d.className='cmd';d.innerHTML=`<button class="go">Lecture</button><div class="piste"><input type="range" min="${min}" max="${max}" step="${pas}" aria-label="${nom}"></div><button class="pe">Plein écran</button>`;el.append(d);
- const go=d.querySelector('.go'),rg=d.querySelector('input');let t=max,id=0;plein(d.querySelector('.pe'),el);
+export function lecteur(el,{min,max,pas,duree,nom,rendu,texte,repere}){const d=document.createElement('div');d.className='cmd';d.innerHTML=`<button class="go">Lecture</button><div class="piste"><input type="range" min="${min}" max="${max}" step="${pas}" aria-label="${nom}"></div>${repere?`<button data-an>2025</button>`:""}<button class="pe">Plein écran</button>`;el.append(d);
+ const go=d.querySelector('.go'),rg=d.querySelector('input');let t=repere??max,id=0;plein(d.querySelector('.pe'),el);
  const montre=()=>{rg.value=t;rg.setAttribute('aria-valuetext',texte?texte(t):Math.round(t));rendu(t)},arret=()=>{cancelAnimationFrame(id);id=0;go.textContent='Lecture'};
  go.onclick=()=>{if(id)return arret();if(t>=max)t=min;let p=0;go.textContent='Pause';const f=n=>{if(!el.offsetParent&&!document.fullscreenElement)return arret();if(p)t=Math.min(max,t+(n-p)/1000*(max-min)/(calme()?duree/3:duree));p=n;montre();if(t<max)id=requestAnimationFrame(f);else arret()};id=requestAnimationFrame(f)};
+ if(repere)d.querySelector('[data-an]').onclick=()=>{arret();t=repere;montre()};
  rg.oninput=()=>{arret();t=+rg.value;montre()};return{montre,get t(){return t}}}
 // ruban entre deux segments verticaux
 export const ruban=(x0,a0,b0,x1,a1,b1)=>{const m=(x0+x1)/2;return`M${x0} ${a0}C${m} ${a0} ${m} ${a1} ${x1} ${a1}L${x1} ${b1}C${m} ${b1} ${m} ${b0} ${x0} ${b0}Z`};
