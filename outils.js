@@ -10,3 +10,5 @@ export const doux=f=>f<.5?4*f**3:1-((2-2*f)**3)/2;
 export function anime(ms,pas,fin){let id,t0;const b=t=>{t0??=t;const f=Math.min(1,(t-t0)/ms);pas(f);if(f<1)id=requestAnimationFrame(b);else fin?.()};id=requestAnimationFrame(b);return()=>cancelAnimationFrame(id)}
 export function toile(c,h){const w=c.clientWidth,r=Math.min(2,devicePixelRatio||1);c.style.height=h+'px';c.width=w*r;c.height=h*r;const x=c.getContext('2d');x.setTransform(r,0,0,r,0,0);return x}
 export function bulle(fig){const b=document.createElement('div');b.className='bulle';b.hidden=true;fig.append(b);return{montre(html,x,y){b.innerHTML=html;b.hidden=false;const W=fig.clientWidth;b.style.left=Math.max(0,Math.min(W-b.offsetWidth,x+14))+'px';b.style.top=Math.max(0,y-b.offsetHeight-12)+'px'},cache(){b.hidden=true}}}
+// bouton plein écran ; masqué si le navigateur ne le permet pas (iPhone)
+export function plein(b,fig){if(!fig.requestFullscreen){b.hidden=true;return}b.onclick=()=>document.fullscreenElement?document.exitFullscreen():fig.requestFullscreen().catch(()=>{});fig.addEventListener('fullscreenchange',()=>b.textContent=document.fullscreenElement==fig?'Quitter le plein écran':'Plein écran')}

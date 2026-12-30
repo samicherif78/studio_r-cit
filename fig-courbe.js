@@ -1,19 +1,31 @@
-// Figure 2. Population urbaine empilée par continent, sous la population totale.
+// Figure 1. Citadins par continent, avec un lecteur : l'aire se remplit jusqu'à l'année affichée.
 import{ANNEES as A,REGIONS,MONDE}from'./donnees.js';
-import{NOMS,nb,pop,val,bulle}from'./outils.js';
-export function courbe(el){el.classList.add('fig');el.innerHTML='<svg role="img" aria-label="Aires empilées : population urbaine par continent de 1920 à 2050, sous la courbe de la population mondiale totale"></svg>';
-const v=el.querySelector('svg'),bu=bulle(el),K=['AS','AF','LA','NA','EU','OC'];let w0=0;
-function trace(){const W=v.clientWidth,et=W<620,H=et?460:600,g=et?34:44,d=et?14:172,h=34,b=34,X=t=>g+(W-g-d)*(t-1920)/130,Y=p=>H-b-(H-b-h)*p/10000;v.setAttribute('viewBox',`0 0 ${W} ${H}`);v.style.height=H+'px';
- const pt=(f)=>A.map((a,i)=>X(a).toFixed(1)+','+Y(f(i)).toFixed(1));let base=A.map(()=>0),o='<defs><pattern id="hr" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#3d565c"/></pattern><linearGradient id="pj"><stop offset="0" stop-color="#0d191d" stop-opacity=".18"/><stop offset="1" stop-color="#0d191d" stop-opacity=".5"/></linearGradient></defs>';
- for(const p of[2000,4000,6000,8000,10000])o+=`<line x1="${g}" x2="${W-d}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--trait)"/><text x="${g-8}" y="${Y(p)+4}" text-anchor="end" font-size="13" style="fill:var(--doux)">${p/1000}</text>`;
- o+=`<text x="${g}" y="16" font-size="13" style="fill:var(--doux)">Milliards d’habitants</text>`;
- o+=`<path d="M${pt(i=>MONDE.t[i]).join('L')}L${pt(i=>MONDE.u[i]).reverse().join('L')}Z" fill="url(#hr)"/>`;const lab=[];
- for(const k of K){const top=base.map((q,i)=>q+REGIONS[k].u[i]);o+=`<path d="M${pt(i=>top[i]).join('L')}L${pt(i=>base[i]).reverse().join('L')}Z" fill="var(--${k})" stroke="var(--nuit)" stroke-width="${k=='OC'?0:1.5}"/>`;lab.push([k,(top.at(-1)+base.at(-1))/2]);base=top}
- o+=`<rect x="${X(2025)}" y="${Y(9700)}" width="${X(2050)-X(2025)}" height="${Y(0)-Y(9700)}" fill="url(#pj)"/><path d="M${pt(i=>MONDE.t[i]).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
- o+=`<line x1="${X(2025)}" x2="${X(2025)}" y1="${Y(9900)}" y2="${Y(0)}" stroke="var(--ink)" stroke-dasharray="3 4"/><text x="${X(2025)-8}" y="${Y(9700)}" text-anchor="end" font-size="13">2025</text><text x="${X(2025)+8}" y="${Y(9700)}" font-size="13">Projection</text>`;
- for(const a of et?[1920,1950,1980,2050]:[1920,1940,1960,1980,2000,2025,2050])o+=`<text x="${X(a)}" y="${H-10}" text-anchor="${a==1920?'start':a==2050?'end':'middle'}" font-size="13" style="fill:var(--doux)">${a}</text>`;
- if(!et){let bas=1e9;for(const[k,p]of lab){let y=Math.min(Y(p)+5,bas-19);bas=y;o+=`<circle cx="${W-d+15}" cy="${y-5}" r="5" fill="var(--${k})"/><text x="${W-d+27}" y="${y}" font-size="14" font-weight="600">${NOMS[k]}</text>`}o+=`<text x="${W-d+10}" y="${Y((MONDE.t.at(-1)+MONDE.u.at(-1))/2)}" font-size="14" style="fill:var(--doux)">Ruraux</text><text x="${W-d+10}" y="${Y(MONDE.t.at(-1))+5}" font-size="14" font-weight="600">Population totale</text>`}
- const y7=val(A,MONDE.u,2007);o+=`<circle cx="${X(2007)}" cy="${Y(y7)}" r="6" fill="var(--ink)" stroke="var(--nuit)" stroke-width="2"/><path d="M${X(2007)} ${Y(y7)-8}V${Y(7700)}" stroke="var(--ink)"/><text x="${X(2007)-(et?0:0)}" y="${Y(7700)-26}" text-anchor="${et?'end':'end'}" font-size="${et?14:16}" font-weight="700">2007</text><text x="${X(2007)}" y="${Y(7700)-8}" text-anchor="end" font-size="14">${et?'citadins majoritaires':'les citadins deviennent majoritaires'}</text>`;
- o+=`<g class="cr" visibility="hidden"><line y1="${h}" y2="${Y(0)}" stroke="var(--ink)"/></g>`;v.innerHTML=o;const cr=v.querySelector('.cr');
- v.onpointermove=e=>{const r=v.getBoundingClientRect(),x=e.clientX-r.left;const t=Math.round(Math.max(1920,Math.min(2050,1920+130*(x-g)/(W-g-d))));cr.setAttribute('visibility','visible');cr.setAttribute('transform',`translate(${X(t)} 0)`);const u=val(A,MONDE.u,t),T=val(A,MONDE.t,t);bu.montre(`<b>${t}${t>2025?' (projection)':''}</b><div class="rg">${[...K].reverse().map(k=>`<span><i style="background:var(--${k})"></i>${NOMS[k]}</span><span>${pop(val(A,REGIONS[k].u,t))}</span>`).join('')}<span><b>Citadins</b></span><span><b>${pop(u)}</b></span><span>Part du total</span><span>${nb(100*u/T)} %</span></div>`,x,Math.max(230,e.clientY-r.top))};v.onpointerleave=()=>{cr.setAttribute('visibility','hidden');bu.cache()}}
-const ro=new ResizeObserver(()=>{if(v.clientWidth!=w0){w0=v.clientWidth;trace()}});ro.observe(v)}
+import{NOMS,nb,val,calme,plein}from'./outils.js';
+const K=['OC','EU','NA','LA','AF','AS'],D=1920,F=2050; // de haut en bas
+const gros=x=>x>=1000?nb(x/1000,2)+' milliards':nb(x)+' millions';
+export function courbe(el){el.classList.add('fig','courbe');
+el.innerHTML=`<div class="tete"><div class="an"></div><p></p></div><div class="corps"><div class="cadre"><svg role="img" aria-label="Nombre de citadins par continent, de 1920 à 2050, sous la courbe de la population mondiale. Les valeurs sont dans le tableau en bas de page."></svg></div><ul></ul></div>
+<div class="cmd"><button class="go">Lecture</button><div class="piste"><input type="range" min="${D}" max="${F}" step="1" aria-label="Année"></div><button class="pe">Plein écran</button></div>`;
+const q=s=>el.querySelector(s),v=q('svg'),an=q('.an'),tx=q('.tete p'),ul=q('ul'),rg=q('input'),go=q('.go');let t=F,id=0,X,Y,W0=0,H0=0;
+plein(q('.pe'),el);
+ul.innerHTML=K.map(k=>`<li><i style="background:var(--${k})"></i><span>${NOMS[k]}</span><b data-k="${k}"></b></li>`).join('')+'<li class="tot"><i></i><span>Tous les habitants</span><b data-k="T"></b></li>';
+function trace(){const W=v.clientWidth,H=v.clientHeight,et=W<560,g=et?30:44,d=10,h=30,b=30,fs=et?13:15;X=a=>g+(W-g-d)*(a-D)/(F-D);Y=p=>H-b-(H-b-h)*p/10000;v.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const pt=f=>A.map((a,i)=>X(a).toFixed(1)+','+Y(f(i)).toFixed(1));let base=A.map(()=>0),o=`<defs><clipPath id="cv"><rect x="0" y="0" height="${H}" width="0"/></clipPath></defs>`,aires='';
+ for(const p of[2000,4000,6000,8000,10000])o+=`<line x1="${g}" x2="${W-d}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--trait)"/><text x="${g-8}" y="${Y(p)+5}" text-anchor="end" font-size="${fs}" style="fill:var(--doux)">${p/1000}</text>`;
+ o+=`<text x="${g}" y="15" font-size="${fs}" style="fill:var(--doux)">Milliards d’habitants</text>`;
+ for(const k of[...K].reverse()){const top=base.map((s,i)=>s+REGIONS[k].u[i]);aires+=`<path d="M${pt(i=>top[i]).join('L')}L${pt(i=>base[i]).reverse().join('L')}Z" fill="var(--${k})" stroke="var(--nuit)" stroke-width="${k=='OC'?0:1.5}"/>`;base=top}
+ aires+=`<path d="M${pt(i=>MONDE.t[i]).join('L')}" fill="none" stroke="var(--ink)" stroke-width="3"/>`;
+ o+=`<g opacity=".13">${aires}</g><g clip-path="url(#cv)">${aires}<rect x="${X(2025)}" y="${h}" width="${X(F)-X(2025)}" height="${Y(0)-h}" fill="#0d191d" opacity=".34"/></g>`;
+ o+=`<line x1="${X(2025)}" x2="${X(2025)}" y1="${h}" y2="${Y(0)}" stroke="var(--ink)" stroke-dasharray="3 5"/><text x="${X(2025)+7}" y="${h+12}" font-size="${fs}">${et?'':'Prévisions'}</text>`;
+ for(const a of et?[1920,1950,1980,2025]:[1920,1940,1960,1980,2000,2025,2050])o+=`<text x="${X(a)}" y="${H-8}" text-anchor="${a==D?'start':a==F?'end':'middle'}" font-size="${fs}" style="fill:var(--doux)">${a}</text>`;
+ const u7=val(A,MONDE.u,2007);o+=`<g class="j7"><path d="M${X(2007)} ${Y(u7)}V${Y(8100)}" stroke="var(--ink)"/><circle cx="${X(2007)}" cy="${Y(u7)}" r="6" fill="var(--ink)" stroke="var(--nuit)" stroke-width="2"/><text x="${X(2007)}" y="${Y(8100)-26}" text-anchor="end" font-size="${fs+3}" font-weight="700">2007</text><text x="${X(2007)}" y="${Y(8100)-8}" text-anchor="end" font-size="${fs}">${et?'majorité en ville':'plus de la moitié des habitants vivent en ville'}</text></g><line class="cu" y1="${h}" y2="${Y(0)}" stroke="var(--vif)" stroke-width="3"/>`;
+ v.innerHTML=o;pose()}
+function pose(){const a=Math.round(t),u=val(A,MONDE.u,t),T=val(A,MONDE.t,t);an.textContent=a;tx.innerHTML=`${a>2025?'Prévision : ':''}<b>${gros(u)}</b> de citadins<br><b>${nb(10*u/T,0)} habitants sur 10</b> ${a>2025?'vivraient':'vivent'} en ville (${nb(100*u/T)} %)`;
+ for(const e of ul.querySelectorAll('b')){const k=e.dataset.k;e.textContent=gros(k=='T'?T:val(A,REGIONS[k].u,t))}
+ rg.value=a;if(!X)return;v.querySelector('#cv rect').setAttribute('width',X(t));const c=v.querySelector('.cu');c.setAttribute('x1',X(t));c.setAttribute('x2',X(t));v.querySelector('.j7').style.visibility=t>=2007?'visible':'hidden'}
+const arret=()=>{cancelAnimationFrame(id);id=0;go.textContent='Lecture'};
+go.onclick=()=>{if(id)return arret();if(t>=F)t=D;let p=0;go.textContent='Pause';const pas=n=>{if(!el.offsetParent&&!document.fullscreenElement)return arret();if(p)t=Math.min(F,t+(n-p)/1000*(calme()?20:7));p=n;pose();if(t<F)id=requestAnimationFrame(pas);else arret()};id=requestAnimationFrame(pas)};
+rg.oninput=()=>{arret();t=+rg.value;pose()};
+const vers=e=>{const r=v.getBoundingClientRect();arret();t=Math.max(D,Math.min(F,D+(F-D)*(e.clientX-r.left-X(D))/(X(F)-X(D))));pose()};
+v.onpointerdown=e=>{if(e.pointerType=='mouse')v.setPointerCapture(e.pointerId);vers(e)};v.onpointermove=e=>{if(e.buttons&&e.pointerType=='mouse')vers(e)};
+new ResizeObserver(()=>{if(v.clientWidth&&(v.clientWidth!=W0||v.clientHeight!=H0)){W0=v.clientWidth;H0=v.clientHeight;trace()}}).observe(v);pose()}
