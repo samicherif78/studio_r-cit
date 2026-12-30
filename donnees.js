@@ -1,4 +1,4 @@
-// Données des trois figures. Populations en millions. Sources et limites : voir la fin de la page.
+// Données des figures. Populations en millions. Sources et limites : voir la fin de la page.
 export const ANNEES=[1920, 1930, 1940, 1950, 1955, 1960, 1965, 1970, 1975, 1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025, 2030, 2035, 2040, 2045, 2050];
 // u = population urbaine, t = population totale
 export const REGIONS={"AS": {"u": [90, 115, 160, 218.2, 288.4, 380.3, 430.6, 504.0, 594.4, 714.4, 868.0, 1019.9, 1180.8, 1407.4, 1646.6, 1898.9, 2191.8, 2432.7, 2592.0, 2744.8, 2905.2, 3071.9, 3242.1, 3409.9], "t": [1023.2, 1120.2, 1244.5, 1368.1, 1523.7, 1692.3, 1894.6, 2137.6, 2389.2, 2632.3, 2907.0, 3209.9, 3487.7, 3747.8, 3993.9, 4239.8, 4483.3, 4688.1, 4835.3, 4969.2, 5083.0, 5174.6, 5241.7, 5280.4]},

@@ -29,9 +29,12 @@
 .plani li{display:grid;grid-template-columns:22px 134px minmax(0,1fr) 40px;gap:8px;align-items:center;height:30px}.plani li>span:first-child{color:var(--doux);text-align:right}.plani li i{height:14px;border-radius:0 4px 4px 0}.plani li>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .plani li>span{white-space:nowrap}.plani li.mx{color:var(--vif);font-weight:700}.plani li.mx>span:first-child{color:var(--vif)}
 .fig:fullscreen{background:var(--nuit);padding:24px 32px}
-.dix .cols{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:18px;overflow-x:auto;padding:4px 2px 8px}
-.dix section{all:unset;display:block}.dix h3{font-size:34px;line-height:1;margin:0 0 12px;letter-spacing:-.02em}.dix h3 small{font-size:14px;color:var(--vif);letter-spacing:0}.dix ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.dix ol button{width:100%;min-height:44px;border-radius:9px;padding:0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;color:#0d191d;font-weight:700;font-size:15.5px;line-height:1.1;transition:opacity .2s}.dix ol button span:last-child{font-weight:600;font-variant-numeric:tabular-nums}
-.dix.tri ol button{opacity:.2}.dix.tri ol button[aria-pressed=true]{opacity:1;outline:3px solid var(--ink)}.dix section p{margin:12px 0 0;font-size:15.5px;color:var(--doux)}.dix section p b{color:var(--ink);font-size:18px}.dix .suivi{margin:14px 0 0;color:var(--doux)}
-@media(max-width:900px){.fig .corps{grid-template-columns:minmax(0,1fr)}.plani .cadre{min-height:0!important;aspect-ratio:1000/480}.courbe .corps .cadre{height:46dvh}.courbe li{font-size:15px;padding:4px 0}.fig .tete{grid-template-columns:minmax(0,1fr)}.plani .cote{align-self:start;width:100%}}
+/* flux et bascule */
+.flux,.bascule{display:flex;flex-direction:column;gap:10px;flex:1}.flux .cadre,.bascule .cadre{flex:1;min-height:430px}.flux svg [data-k],.bascule svg [data-id]{cursor:pointer}
+.bascule .rail{flex:1;display:flex;overflow-x:auto}.bascule .cadre{min-width:940px;min-height:410px}.bascule text.n{fill:#0d191d}.bascule svg [data-id]{transition:opacity .25s}
+.bascule .modes{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}.bascule .modes p{margin:0 0 0 10px;color:var(--doux);font-size:16.5px}
+/* planisphère en relief */
+.relief .corps{grid-template-columns:minmax(0,1fr) 290px}.relief .cadre canvas{border-radius:14px}.relief .cadre canvas:last-of-type{cursor:grab;touch-action:pan-y}
+.vues{position:absolute;left:0;bottom:0;display:flex;gap:6px;flex-wrap:wrap}.fig .vues button{background:#16282ee6;padding:0 15px;font-size:15px}.fig .vues button[aria-pressed=true]{background:var(--ink)}
+@media(max-width:900px){.fig .corps{grid-template-columns:minmax(0,1fr)}.plani .cadre{min-height:0!important;aspect-ratio:1000/480}.relief .corps{grid-template-columns:minmax(0,1fr)}.relief .cadre{aspect-ratio:1/1;max-height:62dvh}.bascule .modes p{margin:0}.courbe .corps .cadre{height:46dvh}.courbe li{font-size:15px;padding:4px 0}.fig .tete{grid-template-columns:minmax(0,1fr)}.plani .cote{align-self:start;width:100%}}
 .fig .leg{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center;font-size:15px;margin:10px 0}.fig .leg[hidden]{display:none}.fig .leg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}

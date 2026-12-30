@@ -19,7 +19,7 @@ h1{font-size:clamp(30px,3.9vw,56px);line-height:1.05;letter-spacing:-.025em;marg
 .portes img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s}.portes a:hover img{transform:scale(1.05)}
 .portes a>div{position:relative;width:100%;padding:90px clamp(16px,1.7vw,28px) 24px;background:linear-gradient(#0d191d00,#0d191dd9 42%,#0d191df5)}
 .portes b{display:block;font-size:clamp(22px,2vw,30px);line-height:1.12;font-weight:700}.portes span{display:block;font-size:16px;line-height:1.4;color:#dbe5e3;margin-top:8px}.portes small{font-size:14px;font-weight:600;color:var(--vif)}
-main{scroll-margin-top:60px}#monde>h1{max-width:1480px;margin:auto;padding:clamp(20px,2.6vw,38px) max(16px,3vw) 0;color:var(--vif)}#monde>.ecran1{min-height:calc(100dvh - 60px);display:flex;flex-direction:column;padding-block:22px}#monde>h1+.ecran1{min-height:calc(100dvh - 60px - clamp(50px,6.7vw,98px))}.ecran1 h2{max-width:none;font-size:clamp(25px,2.7vw,38px)}.ecran1 .intro{margin-bottom:10px}#monde>section{max-width:1480px;margin:auto;padding:clamp(28px,4vw,60px) max(16px,3vw)}#monde>section+section{border-top:1px solid var(--trait)}
+main{scroll-margin-top:60px}#monde>h1{max-width:1480px;margin:auto;padding:clamp(20px,2.6vw,38px) max(16px,3vw) 0;color:var(--vif)}#monde>.ecran1{min-height:calc(100dvh - 60px);display:flex;flex-direction:column;padding-block:22px}#monde>h1+.ecran1{min-height:calc(100dvh - 60px - clamp(50px,6.7vw,98px))}.ecran1 h2{max-width:none;font-size:clamp(25px,2.7vw,38px)}.ecran1 .note{max-width:none;margin-top:8px}.ecran1 .intro{max-width:none;margin-bottom:10px}#monde>section{max-width:1480px;margin:auto;padding:clamp(28px,4vw,60px) max(16px,3vw)}#monde>section+section{border-top:1px solid var(--trait)}
 h2{font-size:clamp(28px,3.7vw,46px);line-height:1.08;letter-spacing:-.02em;font-weight:700;margin:0 0 12px;max-width:22em;text-wrap:balance}
 .intro{max-width:66ch;margin:0 0 24px;color:var(--doux)}.intro b{color:var(--ink)}.note{font-size:14.5px;color:var(--doux);max-width:80ch;margin:16px 0 0}a{color:#ffd68a}
 summary{min-height:44px;cursor:pointer;font-weight:600;display:flex;align-items:center}.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;width:100%}th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--trait);white-space:nowrap}th:first-child,td:first-child{text-align:left}
@@ -33,14 +33,15 @@ summary{min-height:44px;cursor:pointer;font-weight:600;display:flex;align-items:
 <header aria-label="Parties du chapitre"><a href="#accueil">Chapitre 1</a><a href="#monde">Villes géantes</a><a href="#atlas">Atlas 3D de Mexico</a><a href="#rues">Vues de rue</a><a href="#videos">Atelier vidéo</a></header>
 <main id="accueil"><div class="titre"><span>Chapitre 1</span><h1>Espaces et paysages de l’urbanisation dans le monde</h1></div>
 <nav class="portes" aria-label="Parties du chapitre">
-<a href="#monde"><img src="img/monde.jpg" alt=""><div><small>À l’échelle du monde</small><b>Un monde de villes géantes</b><span>De 360 millions de citadins en 1920 à 4,76 milliards en 2025. Courbe animée, planisphère et classement.</span></div></a>
+<a href="#monde"><img src="img/monde.jpg" alt=""><div><small>À l’échelle du monde</small><b>Un monde de villes géantes</b><span>De 360 millions de citadins en 1920 à 4,76 milliards en 2025. Courbe animée, flux et planisphère en relief.</span></div></a>
 <a href="#atlas"><img src="img/atlas.jpg" alt=""><div><small>De la métropole à la rue</small><b>Atlas 3D d’une mégapole</b><span>Relief, densités, fractures sociales et six quartiers à parcourir.</span></div></a>
 <a href="#rues"><img src="img/rues.jpg" alt=""><div><small>À hauteur d’habitant</small><b>Vues de rue</b><span>Deux quartiers populaires à parcourir et un même lieu, avant et après l’arrivée de la ville.</span></div></a>
 <a href="#videos"><img src="img/videos.jpg" alt=""><div><small>Avec la classe</small><b>Atelier vidéo</b><span>Capturer des images, les placer sur une frise, les annoter et les analyser.</span></div></a></nav></main>
 <main id="monde" hidden><h1>Un monde de villes géantes</h1>
 <section class="ecran1"><h2>Depuis 1920, les villes ont gagné 4,4 milliards d’habitants</h2><div id="f1"></div></section>
-<section class="ecran1"><h2>Les plus grandes villes sont passées de l’Europe à l’Asie</h2><p class="intro">Plus le cercle est grand, plus la ville est peuplée. Valeurs en millions d’habitants.</p><div id="f2"></div></section>
-<section><h2>Les dix plus grandes villes du monde, à cinq dates</h2><p class="intro">Regardez les couleurs changer, de gauche à droite. Les villes sont classées de la plus peuplée à la moins peuplée, en millions d’habitants.</p><div id="f3"></div>
+<section class="ecran1"><h2>Qui vit en ville, qui vit à la campagne ?</h2><div id="f2"></div></section>
+<section class="ecran1"><h2>Les plus grandes villes sont passées de l’Europe à l’Asie</h2><p class="intro">Plus la colonne est haute, plus la ville est peuplée, en millions d’habitants. Faites glisser la carte pour la tourner.</p><div id="f3"></div></section>
+<section class="ecran1"><h2>Le grand basculement des dix plus grandes villes</h2><div id="f4"></div>
 <p class="note">La façon de délimiter les villes change entre 1900 et 1920, puis entre 1960 et 1975. D’une date à l’autre, comparez surtout le classement.</p></section>
 <section><h2>Sources et limites</h2><div class="src">
 <p><b>Continents, 1950 à 2050.</b> ONU, <a href="https://population.un.org/wup/">World Urbanization Prospects 2025</a>, fichier 14, définitions nationales de l’urbain. Après 2025, ce sont des projections.</p>
@@ -48,7 +49,7 @@ summary{min-height:44px;cursor:pointer;font-weight:600;display:flex;align-items:
 <p><b>Villes, 1900.</b> Estimations de Tertius Chandler, reprises par Reba et al. et mises en table par John Burn-Murdoch. Seules les douze premières villes sont disponibles. Mexico : 541 516 habitants, chiffre donné par Wikipédia, rang non établi.</p>
 <p><b>Villes, 1920 à 1960.</b> ONU (1969), tableau 46, agglomérations. La Ruhr y est traitée comme une seule conurbation. Le rang de Mexico est calculé sur ce tableau.</p>
 <p><b>Villes, 1975 à 2050.</b> ONU (2025), fichier 21. Une ville y est une zone dense continue, quelles que soient les limites administratives. Jakarta passe ainsi devant Tokyo.</p>
-<p><b>Planisphère.</b> Fond Natural Earth, projection Equal Earth, qui respecte les surfaces.</p>
+<p><b>Planisphère.</b> Fond Natural Earth, projection Equal Earth, qui respecte les surfaces. Les colonnes trop proches sont un peu écartées pour rester visibles.</p>
 <p><b>Mexico : 17,7 ou 21 millions ?</b> L’ONU compte ici 17,7 millions d’habitants dans la zone dense continue. L’atlas de Mexico parle de 21 millions, pour un périmètre plus large. Les deux chiffres ne se comparent pas directement.</p>
 <p><b>Une autre mesure de l’urbain.</b> Avec sa nouvelle grille harmonisée, l’ONU compte en 2025 45 % de la population dans les grandes villes et 36 % dans les petites villes. Les 58 % affichés ici suivent les définitions nationales, seules à permettre un recul d’un siècle.</p></div>
 <details><summary>Voir les données par continent (citadins, en millions)</summary><div class="scroll"><table id="tb"></table></div></details>
@@ -80,7 +81,7 @@ summary{min-height:44px;cursor:pointer;font-weight:600;display:flex;align-items:
 <article id="fiche"></article>
 <div id="proj" role="dialog" aria-modal="true" aria-label="Projection de la frise" hidden><div class="img"><div class="cadre" id="pcadre"><img id="pimg" alt=""><svg id="pcalque" aria-hidden="true"></svg></div></div><aside><div id="ptexte" style="display:grid;gap:16px"></div><div class="ligne"><button id="pprec">Précédente</button><button id="psuiv">Suivante</button><span id="pnum"></span><button id="pferme">Fermer</button></div></aside></div>
 <script src="local.js"></script><script type="module">
-import{courbe}from'./fig-courbe.js';import{planisphere}from'./fig-planisphere.js';import{dix}from'./fig-dix.js';
+import{courbe}from'./fig-courbe.js';import{planisphere}from'./fig-planisphere.js';import{repartition}from'./fig-repartition.js';import{bascule}from'./fig-bascule.js';
 import{rues}from'./rues.js';import{atelier}from'./atelier.js';
 import{ANNEES,REGIONS,MONDE,PALMARES}from'./donnees.js';import{NOMS,nb}from'./outils.js';
 const $=i=>document.getElementById(i);
@@ -91,7 +92,7 @@ const PAGES=['accueil','monde','atlas','rues','videos'];let faites=false,ouverte
 async function ouvre(id){const n=++tour,s=$(id).querySelector('.scene');try{const embed=await self.claude?.use?.('embed');if(!embed?.render||n!=tour)return;const e=await embed.render(s,{server:'Artifacts',tool:'render_artifact',input:{slug:s.dataset.lien},theme:'dark'});if(n!=tour)e?.remove?.();else ouverte=e}catch(e){console.warn(e)}}
 function va(){const id=PAGES.includes(location.hash.slice(1))?location.hash.slice(1):'accueil';tour++;try{ouverte?.remove?.()}catch{}ouverte=null;
  for(const p of PAGES)$(p).hidden=p!=id;document.querySelectorAll('body>header a').forEach(a=>{const o=a.hash=='#'+id;o?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(o)a.parentNode.scrollLeft=a.offsetLeft-60});scrollTo(0,0);
- if(id=='monde'&&!faites){faites=true;courbe($('f1'));planisphere($('f2'));dix($('f3'))}
+ if(id=='monde'&&!faites){faites=true;courbe($('f1'));repartition($('f2'));planisphere($('f3'));bascule($('f4'))}
  self.pauseAtelier?.();if(id=='videos')atelier();if(id=='rues')rues();
  }
 addEventListener('hashchange',va);va();
