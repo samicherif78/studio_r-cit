@@ -17,7 +17,7 @@ const AVANT={lieu:'Valle de Chalco',x:72.8,y:90.4,vues:[
  {nom:'Après',date:'',vue:E+'!4v1798561628234!6m8!1m7!1sksYLF9Tbtxqq4ILEae4uOw!2m2!1d19.25132305434425!2d-98.93718178853034!3f173.47886376787386!4f-5.0873328037531!5f0.7820865974627469',lien:P+'ksYLF9Tbtxqq4ILEae4uOw&viewpoint=19.25132305434425,-98.93718178853034&heading=173.48&pitch=-5.09'}],
  bati:[[1985,21],[2000,25],[2010,40],[2015,57],[2019,57],[2023,58]]};
 const LIGNES=['Logements avec ordinateur','Logements avec voiture','Années d’études'],MEXICO=['52 %','44 %','10,8'];
-const $=i=>document.getElementById(i);let choix='0',lance=false;     // '0', '1', 'deux' ou 'avant'
+const $=i=>document.getElementById(i);let choix='0',lance=false,actif=true;     // '0', '1', 'deux' ou 'avant'
 const CADRES=[...RUES.map((r,i)=>({vue:r.vue,nom:`${i+1}. ${r.nom}, ${r.lieu}`})),...AVANT.vues.map(v=>({vue:v.vue,nom:v.nom+(v.date?' : '+v.date:'')}))];
 const VISIBLES={0:[0],1:[1],deux:[0,1],avant:[2,3]};
 const lien=(r,n)=>`<p><a href="${r.lien}" target="_blank" rel="noopener">${n}</a></p>`;
@@ -34,13 +34,16 @@ function texteAvant(){
 function montre(){
   const vus=VISIBLES[choix];CADRES.forEach((r,i)=>{const f=$('sv'+i),vu=vus.includes(i),c=f.querySelector('iframe');f.hidden=!vu;if(vu&&!c.src)c.src=r.vue});
   $('vues').classList.toggle('duo',vus.length>1);
-  document.querySelectorAll('[data-rue]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rue==choix||choix=='deux'&&!!b.closest('#rcarte')&&b.dataset.rue!='avant'));
+  document.querySelectorAll('[data-rue]').forEach(b=>b.setAttribute('aria-pressed',actif&&(b.dataset.rue==choix||choix=='deux'&&!!b.closest('#rcarte')&&b.dataset.rue!='avant')));
   $('rtexte').innerHTML=choix=='avant'?texteAvant():texteRues(choix=='deux'?RUES:[RUES[choix]]);
 }
-export function rues(){
+// nom du lieu affiché, pour titrer les captures ; et mise en veille des boutons quand une vidéo est choisie
+export const lieu=()=>({0:RUES[0].nom,1:RUES[1].nom,deux:'Deux rues à comparer',avant:'Valle de Chalco, avant et après'})[choix];
+export const activeRues=o=>{if(lance&&o!=actif){actif=o;montre()}};
+export function rues(ouvre){
   if(lance)return;lance=true;
   $('vues').innerHTML=CADRES.map((r,i)=>`<figure id="sv${i}" hidden><figcaption>${r.nom}</figcaption><iframe title="Google Street View : ${r.nom}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></figure>`).join('');
   $('rboutons').innerHTML=RUES.map((r,i)=>`<button data-rue="${i}"><b>${i+1}</b>${r.nom}</button>`).join('')+'<button data-rue="deux">Comparer les deux rues</button><button data-rue="avant"><b>3</b>Avant et après : Valle de Chalco</button>';
   $('rcarte').insertAdjacentHTML('beforeend',[...RUES,AVANT].map((r,i)=>`<button data-rue="${i<2?i:'avant'}" style="left:${r.x}%;top:${r.y}%" aria-label="${r.nom||'Avant et après'}, ${r.lieu}">${i+1}</button>`).join(''));
-  $('rues').addEventListener('click',e=>{const b=e.target.closest('[data-rue]');if(b){choix=b.dataset.rue;montre()}});montre();
+  $('paysages').addEventListener('click',e=>{const b=e.target.closest('[data-rue]');if(b){choix=b.dataset.rue;montre();ouvre()}});montre();
 }

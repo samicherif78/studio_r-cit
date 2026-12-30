@@ -1,7 +1,9 @@
 // Atelier vidéo : lecture, captures, frise chronologique, annotations et analyse.
 // Données : une fiche par capture (captures/<id>) et une par vidéo (videos/<id>) ; les images vont dans les fichiers de la page.
 const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg';
-const DEPART=[{id:'v1',yt:'vBcHB47fBBY',titre:'Mexico City live it to believe it',ordre:1,maxi:3,consigne:'Choisissez 3 images qui montrent trois paysages différents de Mexico. Pour chacune, dites quel espace de la ville vous voyez.'},{id:'v2',yt:'RQtI5t8i5Vo',titre:'Hyperia, Mexico City the Hypercity',ordre:2,maxi:4,consigne:'Choisissez 4 images qui montrent que Mexico est une mégapole : son étendue, sa densité, ses contrastes.'}];
+import{lieu,activeRues}from'./rues.js';
+// La première source, « rues », rassemble les images prises dans Google Street View : elles n’ont pas de moment.
+const DEPART=[{id:'rues',rue:true,titre:'Les rues de Mexico',ordre:0,maxi:3,consigne:'Choisissez 3 images dans les rues de Mexico. Pour chacune, dites ce qu’elle montre de la vie des habitants.'},{id:'v1',yt:'vBcHB47fBBY',titre:'Mexico City live it to believe it',ordre:1,maxi:3,consigne:'Choisissez 3 images qui montrent trois paysages différents de Mexico. Pour chacune, dites quel espace de la ville vous voyez.'},{id:'v2',yt:'RQtI5t8i5Vo',titre:'Hyperia, Mexico City the Hypercity',ordre:2,maxi:4,consigne:'Choisissez 4 images qui montrent que Mexico est une mégapole : son étendue, sa densité, ses contrastes.'}];
 const NOTIONS=['Centre','Périphérie','Quartier d’affaires','Étalement urbain','Densité','Inégalités','Habitat informel','Mobilités'];
 const GRILLE=[['decrire','Je vois'],['expliquer','J’explique'],['demander','Je me demande'],['relier','Je relie au cours']],CHAMPS=['titre',...GRILLE.map(g=>g[0])];
 const complete=c=>['decrire','expliquer','demander'].every(n=>(c[n]||'').trim())&&(c.notions||[]).length>0;
@@ -9,7 +11,7 @@ const TEINTES=['#ffb52e','#ff5f5f','#4fc3f7','#ffffff'];
 export const mmss=s=>{s=Math.max(0,Math.round(s||0));const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
 export const secondes=t=>{const p=String(t).trim().replace(/[hm' ]+/g,':').replace(/[s"]/g,'').replace(/:$/,'').split(':').map(Number);return p.length>3||p.some(n=>!isFinite(n)||n<0)?null:p.reduce((a,b)=>a*60+b,0)};
 const idYT=u=>(String(u).match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/)||[])[1];
-let db=null,assets=null,peut=true,videos=DEPART.map(v=>({...v})),caps=[],vid='v1',sel=null,outil='fleche',teinte=TEINTES[0],lance=false;
+let db=null,assets=null,peut=true,videos=DEPART.map(v=>({...v})),caps=[],vid='rues',sel=null,outil='fleche',teinte=TEINTES[0],lance=false;
 const fichiers={},locales={};           // vidéos ouvertes et images de cette séance
 const fiches=new Map(),enCours=new Map();  // enregistrements en attente, un à la fois par fiche
 
@@ -19,6 +21,8 @@ const video=()=>videos.find(v=>v.id==vid)||videos[0];
 const cap=()=>caps.find(c=>c.id==sel);
 const siennes=()=>caps.filter(c=>c.video==vid).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));
 const src=c=>locales[c.id]||(c.img?self.atelierLocal.image(c.img):'');
+const enRue=()=>vid=='rues',quand=c=>c.video=='rues'?'':mmss(c.t);
+export function source(q){vid=q=='videos'?(video().id!='rues'?vid:videos.find(v=>v.id!='rues').id):q;sel=siennes()[0]?.id||null;if(lance)tout()}
 const lienYT=(v,t)=>'https://www.youtube.com/watch?v='+v.yt+(t?'&t='+Math.round(t)+'s':'');
 const echec=e=>{console.warn(e);const c=e?.code;etat(c=='quota_exceeded'?'Espace plein : supprimez des captures pour continuer.':'Non enregistré. '+(c=='invalid_argument'?'Vous avez un accès en lecture seule.':'Le navigateur a refusé l’enregistrement. Évitez la navigation privée.'))};
 
@@ -44,7 +48,7 @@ function fusion(liste,docs,col){            // les fiches en cours de modificati
 
 /* ---------- lecteur : fichier de l’ordinateur ou YouTube ---------- */
 let yt=null,ytPret=false,ytVid=null,ytPanne=false,flux=null,vue=null;
-const surYT=()=>!fichiers[vid]&&ytPret&&!ytPanne;
+const surYT=()=>!enRue()&&!fichiers[vid]&&ytPret&&!ytPanne;
 const temps=()=>surYT()?yt.getCurrentTime()||0:$('lecteur').currentTime;
 const dureeLue=()=>{if(fichiers[vid])return $('lecteur').duration;return surYT()&&ytVid==vid?yt.getDuration()||NaN:NaN};
 const allerA=t=>surYT()?yt.seekTo(t,true):$('lecteur').currentTime=t;
@@ -54,8 +58,8 @@ self.pauseAtelier=pause;
 function noteDuree(){const d=Math.round(dureeLue()),v=video();if(d>0&&v.duree!=d){v.duree=d;garde('videos',v);dessineFrise()}}
 function panne(t){ytPanne=true;$('panne').textContent=t;dessineEcran()}
 function chargeYT(){
-  self.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{videoId:video().yt,host:'https://www.youtube-nocookie.com',playerVars:{rel:0,playsinline:1,origin:location.origin},events:{
-    onReady:()=>{ytPret=true;ytPanne=false;ytVid=vid;dessineEcran()},
+  self.onYouTubeIframeAPIReady=()=>{const v0=video().yt?video():videos.find(v=>v.yt);yt=new YT.Player('yt',{videoId:v0.yt,host:'https://www.youtube-nocookie.com',playerVars:{rel:0,playsinline:1,origin:location.origin},events:{
+    onReady:()=>{ytPret=true;ytPanne=false;ytVid=v0.id;dessineEcran()},
     onStateChange:()=>noteDuree(),
     onError:e=>panne([101,150].includes(e.data)?'L’auteur de cette vidéo interdit sa lecture sur un autre site.':'YouTube ne peut pas lire cette vidéo ici.')}})};
   const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>panne('YouTube est inaccessible depuis ce réseau.');document.head.append(s);
@@ -64,7 +68,7 @@ function chargeYT(){
 }
 const image1=v=>Promise.race([new Promise(r=>v.requestVideoFrameCallback?v.requestVideoFrameCallback(r):setTimeout(r,200)),new Promise(r=>setTimeout(r,500))]);
 async function captureYT(){                 // l’onglet est partagé une seule fois, puis chaque clic prend l’image du lecteur
-  const E=$('ecran');
+  const E=$(enRue()?'vues':'ecran');
   if(!flux?.active){flux=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser'},audio:false,preferCurrentTab:true,selfBrowserSurface:'include'});
     vue=document.createElement('video');vue.muted=true;vue.srcObject=flux;await vue.play();await image1(vue)}
   const q=E.getBoundingClientRect();if(q.top<60||q.bottom>innerHeight){scrollTo({top:scrollY+q.top-70,behavior:'instant'});await new Promise(r=>setTimeout(r,350))}
@@ -75,13 +79,15 @@ async function captureYT(){                 // l’onglet est partagé une seule
   c.getContext('2d').drawImage(vue,b.left*k,b.top*k,c.width,c.height,0,0,c.width,c.height);await ajoute(c,c.width,c.height,t);
 }
 function dessineVideos(){
-  const n=$('onglets');n.replaceChildren(...videos.map(v=>{const b=document.createElement('button');b.textContent=v.titre;b.setAttribute('aria-pressed',v.id==vid);b.onclick=()=>{vid=v.id;sel=siennes()[0]?.id||null;tout()};return b}));
+  $('paysages').dataset.mode=enRue()?'rue':'video';activeRues(enRue());$('nomfrise').textContent=enRue()?'Mes images des rues':'Frise de la vidéo';$('projeter').textContent=enRue()?'Projeter mes images':'Projeter la frise';
+  $('vide').textContent=enRue()?'Vos images des rues se placeront ici, dans l’ordre.':'Vos captures se placeront ici, à leur moment dans la vidéo. Faites-les glisser pour les déplacer.';
+  const n=$('onglets');n.replaceChildren(...videos.filter(v=>v.id!='rues').map(v=>{const b=document.createElement('button');const n=caps.filter(c=>c.video==v.id).length;b.textContent=v.titre+(n?` (${n})`:'');b.setAttribute('aria-pressed',v.id==vid);b.onclick=()=>{vid=v.id;sel=siennes()[0]?.id||null;tout()};return b}));
 }
 function dessineEcran(){
   const v=video(),f=fichiers[v.id],l=$('lecteur'),y=surYT()||(!f&&ytPret&&ytVid!=vid);
   if(y&&v.yt&&ytVid!=vid){ytPanne=false;ytVid=vid;yt.cueVideoById(v.yt)}
-  $('ytboite').hidden=!surYT();if(f&&ytPret)yt.pauseVideo();
-  $('attente').hidden=!!f||surYT();l.hidden=!f;$('capture').disabled=!f&&!(surYT()&&navigator.mediaDevices?.getDisplayMedia);$('pas').hidden=!f&&!surYT();
+  $('ytboite').hidden=!surYT();if((f||enRue())&&ytPret)yt.pauseVideo();
+  $('attente').hidden=!!f||surYT();l.hidden=!f;$('capture').disabled=!f&&!((enRue()||surYT())&&navigator.mediaDevices?.getDisplayMedia);$('pas').hidden=!f&&!surYT();
   if(f){if(l.src!=f)l.src=f}else{l.pause();l.removeAttribute('src')}
   $('nomvideo').textContent=v.titre;$('surYT').hidden=!v.yt;$('surYT').href=v.yt?lienYT(v):'#';
   if(document.activeElement!=$('titrevideo'))$('titrevideo').value=v.titre;
@@ -104,7 +110,7 @@ async function imprime(){
   const h=el('header');h.append(el('small','','Chapitre 1. Espaces et paysages de l’urbanisation dans le monde'),el('h1','',v.titre),el('p','qui',v.groupe?.trim()||'Nom : '));if(v.consigne)h.append(el('p','cons',v.consigne));
   F.replaceChildren(h);
   siennes().forEach((c,i)=>{const s=el('section'),g=el('div','vue'),m=el('img'),a=document.createElementNS(NS,'svg'),t=el('div','txt');m.src=src(c);m.alt='';trace(a,c);g.append(m,a);
-    t.append(el('h2','',`${i+1}. ${c.titre||'Image'} (${mmss(c.t)})`));if(c.notions?.length)t.append(el('p','not','Notions : '+c.notions.join(', ')));
+    t.append(el('h2','',`${i+1}. ${c.titre||'Image'}${quand(c)&&` (${quand(c)})`}`));if(c.notions?.length)t.append(el('p','not','Notions : '+c.notions.join(', ')));
     for(const[k,n]of GRILLE)if(k!='relier'||c.relier)t.append(bloc(n,c[k],2));s.append(g,t);F.append(s)});
   const z=el('section','fin');z.append(bloc('Conclusion',v.conclusion,5));F.append(z);
   await Promise.all([...F.querySelectorAll('img')].map(m=>m.decode().catch(()=>{})));
@@ -114,7 +120,7 @@ const jpeg=(s,w,h)=>new Promise((ok,ko)=>{const k=Math.min(1,1600/w),c=document.
 
 async function ajoute(source,w,h,t){
   if(!peut)return etat('Vous avez un accès en lecture seule.');if(plein())return;
-  const {b,r}=await jpeg(source,w,h),o={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),video:vid,t:Math.round(t*10)/10,ratio:r,titre:'',decrire:'',expliquer:'',demander:'',relier:'',notions:[],marques:[],img:null};
+  const rue=enRue();if(rue)t=Math.max(0,...siennes().map(c=>c.t))+1;const {b,r}=await jpeg(source,w,h),o={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),video:vid,t:Math.round(t*10)/10,ratio:r,titre:rue?lieu():'',decrire:'',expliquer:'',demander:'',relier:'',notions:[],marques:[],img:null};
   locales[o.id]=URL.createObjectURL(b);caps.push(o);sel=o.id;
   if(assets){etat('Enregistrement de l’image…');const cle='captures/'+o.id;enCours.set(cle,1);
     try{o.img=(await assets.upload(b)).id;enCours.delete(cle);garde('captures',o,0)}catch(e){enCours.delete(cle);echec(e)}}
@@ -123,29 +129,29 @@ async function ajoute(source,w,h,t){
 }
 async function depuisFichier(f){
   if(!f?.type.startsWith('image/'))return etat('Ce fichier n’est pas une image.');
-  const t=secondes($('moment').value||'0');if(t==null){etat('Écrivez le moment sous la forme 2:35.');$('moment').focus();return}
+  const t=enRue()?0:secondes($('moment').value||'0');if(t==null){etat('Écrivez le moment sous la forme 2:35.');$('moment').focus();return}
   const i=new Image(),u=URL.createObjectURL(f);i.src=u;
   try{await i.decode();await ajoute(i,i.naturalWidth,i.naturalHeight,t);$('moment').value=''}catch(e){console.warn(e);etat('Cette image n’a pas pu être lue.')}finally{URL.revokeObjectURL(u)}
 }
-function capture(){if(plein())return;if(surYT())return captureYT().catch(e=>{console.warn(e);etat(e?.name=='NotAllowedError'?'Capture annulée : acceptez le partage de cet onglet, ou collez une image.':'La capture a échoué. Collez plutôt une image.')});const l=$('lecteur');if(!l.videoWidth)return etat('La vidéo n’est pas encore prête.');ajoute(l,l.videoWidth,l.videoHeight,l.currentTime).catch(echec)}
+function capture(){if(plein())return;if(enRue()||surYT())return captureYT().catch(e=>{console.warn(e);etat(e?.name=='NotAllowedError'?'Capture annulée : acceptez le partage de cet onglet, ou collez une image.':'La capture a échoué. Collez plutôt une image.')});const l=$('lecteur');if(!l.videoWidth)return etat('La vidéo n’est pas encore prête.');ajoute(l,l.videoWidth,l.videoHeight,l.currentTime).catch(echec)}
 function revoir(){const c=cap();if(!c)return;allerA(c.t);$('ecran').scrollIntoView({block:'center'});joue()}
 
 /* ---------- frise ---------- */
 function duree(){const v=video(),d=dureeLue(),m=Math.max(0,...siennes().map(c=>c.t));return Math.max(isFinite(d)?d:v.duree||300,m,10)}
 function dessineFrise(){
   const F=$('frise'),D=duree(),L=F.clientWidth,W=136,l=siennes();if(!L)return;
-  const x=t=>W/2+t/D*(L-W),pas=[1,2,5,10,15,30,60,120,300,600,900,1800,3600].find(p=>D/p<=12)||7200;
+  const rue=enRue(),x=t=>W/2+t/D*(L-W),pas=[1,2,5,10,15,30,60,120,300,600,900,1800,3600].find(p=>D/p<=12)||7200;
   F.querySelectorAll('.grad,.pl').forEach(e=>e.remove());
-  for(let t=0;t<=D;t+=pas){const g=document.createElement('span');g.className='grad';g.style.left=x(t)+'px';g.textContent=mmss(t);F.append(g)}
+  F.classList.toggle('rue',rue);F.style.minWidth=rue?l.length*148+'px':'';if(!rue)for(let t=0;t<=D;t+=pas){const g=document.createElement('span');g.className='grad';g.style.left=x(t)+'px';g.textContent=mmss(t);F.append(g)}
   const fin=[-1e9,-1e9];                    // deux étages pour que les vignettes proches restent lisibles
   for(const c of l){
-    const X=x(c.t)-W/2;let e=fin[0]<=X?0:fin[1]<=X?1:fin[0]<fin[1]?0:1;fin[e]=X+W+6;
+    const X=rue?l.indexOf(c)*148:x(c.t)-W/2;let e=rue?1:fin[0]<=X?0:fin[1]<=X?1:fin[0]<fin[1]?0:1;fin[e]=X+W+6;
     const p=document.createElement('div');p.className='pl'+(c.id==sel?' choisi':'');p.style.left=X+'px';p.style.top=(e?14:134)+'px';p.style.zIndex=c.id==sel?3:e?1:2;
     const b=document.createElement('button'),i=document.createElement('img'),s=document.createElement('span'),q=document.createElement('i');
-    i.src=src(c);i.alt='';s.textContent=mmss(c.t)+(c.titre?'  '+c.titre:'');b.title=c.titre||'Capture à '+mmss(c.t);b.append(i,s);q.style.left=W/2+'px';q.style.height=(e?137:17)+'px';p.append(b,q);
+    i.src=src(c);i.alt='';s.textContent=quand(c)+(c.titre?(quand(c)&&'  ')+c.titre:quand(c)?'':'Sans titre');b.title=c.titre||(quand(c)?'Capture à '+quand(c):'Image');b.append(i,s);q.style.left=W/2+'px';q.style.height=(e?137:17)+'px';p.append(b,q);
     b.onclick=()=>{sel=c.id;tout();F.querySelector('.choisi button')?.focus({preventScroll:true})};
-    b.onkeydown=ev=>{const d={ArrowLeft:-1,ArrowRight:1}[ev.key];if(!d||!peut)return;ev.preventDefault();c.t=Math.min(D,Math.max(0,c.t+d));sel=c.id;garde('captures',c);tout();F.querySelector('.choisi button')?.focus()};
-    p.onpointerdown=ev=>{if(!peut||ev.button)return;const x0=ev.clientX,t0=c.t;let bouge=false;
+    b.onkeydown=ev=>{const d={ArrowLeft:-1,ArrowRight:1}[ev.key];if(!d||!peut||rue)return;ev.preventDefault();c.t=Math.min(D,Math.max(0,c.t+d));sel=c.id;garde('captures',c);tout();F.querySelector('.choisi button')?.focus()};
+    p.onpointerdown=ev=>{if(!peut||ev.button||rue)return;const x0=ev.clientX,t0=c.t;let bouge=false;
       const va=m=>{if(!bouge&&Math.abs(m.clientX-x0)<5)return;if(!bouge){bouge=true;p.setPointerCapture(ev.pointerId)}c.t=Math.min(D,Math.max(0,t0+(m.clientX-x0)/(L-W)*D));p.style.left=x(c.t)-W/2+'px';s.textContent=mmss(c.t)};
       const stop=()=>{p.removeEventListener('pointermove',va);if(bouge){c.t=Math.round(c.t);sel=c.id;garde('captures',c);setTimeout(tout)}};
       p.addEventListener('pointermove',va);p.addEventListener('pointerup',stop,{once:true});p.addEventListener('pointercancel',stop,{once:true})};
@@ -195,7 +201,7 @@ let k=0,retour=null;
 function projette(){
   const l=siennes(),c=l[k];if(!c)return ferme();$('pimg').src=src(c);trace($('pcalque'),c);
   $('pcadre').style.setProperty('--l',`calc((100dvh - 32px)*${c.ratio||1.78})`);
-  const T=$('ptexte');T.replaceChildren();const h=document.createElement('h3');h.textContent=c.titre||'Capture à '+mmss(c.t);const s=document.createElement('small');s.textContent=`${video().titre}, ${mmss(c.t)}`;T.append(s,h);
+  const T=$('ptexte');T.replaceChildren();const h=document.createElement('h3');h.textContent=c.titre||(quand(c)?'Capture à '+quand(c):'Image');const s=document.createElement('small');s.textContent=video().titre+(quand(c)&&', '+quand(c));T.append(s,h);
   if(c.notions?.length){const n=document.createElement('div');n.textContent=c.notions.join(', ');n.style.fontWeight=600;T.append(n)}
   for(const[a,b]of GRILLE)if(c[a]){const d=document.createElement('div'),x=document.createElement('small'),p=document.createElement('p');x.textContent=b;p.textContent=c[a];d.append(x,p);T.append(d)}
   $('pnum').textContent=`${k+1} sur ${l.length}`;$('pprec').disabled=k==0;$('psuiv').disabled=k==l.length-1;
