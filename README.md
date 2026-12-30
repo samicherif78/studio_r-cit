@@ -4,6 +4,6 @@
 
 [![Ouvrir le site](img/monde.jpg)](https://samicherif78.github.io/studio_r-cit/)
 
-- [Un monde de villes géantes](https://samicherif78.github.io/studio_r-cit/#monde)
-- [Atlas 3D de Mexico](https://samicherif78.github.io/studio_r-cit/atlas/)
-- [Analyser les paysages urbains de Mexico](https://samicherif78.github.io/studio_r-cit/#paysages)
+1. [Un monde de villes géantes](https://samicherif78.github.io/studio_r-cit/#monde)
+2. [Analyser les paysages urbains de Mexico](https://samicherif78.github.io/studio_r-cit/#paysages)
+3. [Atlas 3D de Mexico](https://samicherif78.github.io/studio_r-cit/atlas/)
