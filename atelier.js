@@ -60,7 +60,7 @@ function chargeYT(){
     onError:e=>panne([101,150].includes(e.data)?'L’auteur de cette vidéo interdit sa lecture sur un autre site.':'YouTube ne peut pas lire cette vidéo ici.')}})};
   const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>panne('YouTube est inaccessible depuis ce réseau.');document.head.append(s);
   setTimeout(()=>{if(!ytPret&&!ytPanne)panne('YouTube ne répond pas depuis ce réseau.')},15000);
-  setInterval(()=>{if(!$('videos').hidden&&surYT()){noteDuree();tetelecture()}},400);
+  setInterval(()=>{if(!$('paysages').hidden&&surYT()){noteDuree();tetelecture()}},400);
 }
 const image1=v=>Promise.race([new Promise(r=>v.requestVideoFrameCallback?v.requestVideoFrameCallback(r):setTimeout(r,200)),new Promise(r=>setTimeout(r,500))]);
 async function captureYT(){                 // l’onglet est partagé une seule fois, puis chaque clic prend l’image du lecteur
@@ -213,7 +213,7 @@ export async function atelier(){
   $('capture').onclick=capture;L.onloadedmetadata=()=>{if(isFinite(L.duration)&&peut){const v=video(),d=Math.round(L.duration);if(v.duree!=d){v.duree=d;garde('videos',v)}}dessineFrise()};L.ontimeupdate=tetelecture;
   L.onerror=()=>{if(L.getAttribute('src'))etat('Ce format vidéo n’est pas lu par le navigateur. Essayez un fichier MP4.')};
   document.querySelectorAll('[data-saut]').forEach(b=>b.onclick=()=>{pause();allerA(Math.max(0,temps()+ +b.dataset.saut))});
-  document.addEventListener('paste',e=>{if($('videos').hidden)return;const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();depuisFichier(f)}});
+  document.addEventListener('paste',e=>{if($('paysages').hidden)return;const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();depuisFichier(f)}});
   const Z=$('colle');Z.ondragover=e=>{e.preventDefault();Z.classList.add('sur')};Z.ondragleave=()=>Z.classList.remove('sur');Z.ondrop=async e=>{e.preventDefault();Z.classList.remove('sur');for(const f of[...e.dataTransfer.files])await depuisFichier(f)};
   $('titrevideo').oninput=e=>{const v=video();v.titre=e.target.value.trim()||'Vidéo';garde('videos',v);dessineVideos();$('nomvideo').textContent=v.titre};
   $('ajoutvideo').onsubmit=e=>{e.preventDefault();const y=idYT($('lien').value);if(!y)return etat('Collez un lien YouTube complet.');const v={id:'v'+Date.now().toString(36),yt:y,titre:'Vidéo '+(videos.length+1),consigne:'',maxi:0,ordre:Date.now()};videos.push(v);vid=v.id;sel=null;$('lien').value='';garde('videos',v,0);tout()};

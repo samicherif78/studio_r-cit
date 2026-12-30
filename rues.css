@@ -1,4 +1,4 @@
-#rues{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,390px);height:calc(100dvh - 60px);min-height:560px}
+#rues{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,390px);height:calc(100dvh - 132px);min-height:560px}
 #vues{display:grid;gap:3px;background:#050a0c}#vues.duo{grid-template-columns:1fr 1fr}
 #vues figure{margin:0;position:relative;display:flex;flex-direction:column}#vues iframe{flex:1;width:100%;border:0;background:#122227}#vues figcaption{display:none;padding:10px 14px;font-weight:600}#vues.duo figcaption{display:block}
 #rues aside{overflow:auto;background:#122227;padding:18px 20px 24px;display:grid;gap:16px;align-content:start}
