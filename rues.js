@@ -1,4 +1,4 @@
-import{duo}from'./duo.js?v=5';
+import{duo}from'./duo.js?v=6';
 // Vues de rue : Google Street View affiché dans la page. Pour ajouter une rue, copier un bloc de RUES.
 const E='https://www.google.com/maps/embed?pb=',P='https://www.google.com/maps/@?api=1&map_action=pano&pano=';
 const RUES=[

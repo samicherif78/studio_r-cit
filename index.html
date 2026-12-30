@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Monoton&family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="fig.css"><link rel="stylesheet" href="atelier.css?v=5"><link rel="stylesheet" href="rues.css?v=5"><style>
+<link rel="stylesheet" href="fig.css"><link rel="stylesheet" href="atelier.css?v=6"><link rel="stylesheet" href="rues.css?v=6"><style>
 body{margin:0;background:var(--nuit);color:var(--ink);color-scheme:dark;font:400 17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--vif);outline-offset:2px}
 body>header{position:sticky;top:0;z-index:9;height:60px;background:#122227;display:flex;align-items:center;padding:0 max(8px,1.5vw);overflow-x:auto;scrollbar-width:none}
@@ -70,20 +70,22 @@ summary{min-height:44px;cursor:pointer;font-weight:600;display:flex;align-items:
 <div class="defile"><div id="frise"><p id="vide">Vos images des rues et des vidéos se placeront ici, sur une seule frise. Faites-les glisser pour changer l’ordre.</p></div></div>
 <p id="etat" role="status" style="margin-top:10px"></p>
 <section id="analyse" hidden><div><div class="planche" id="planche"><img id="image" alt="Capture à analyser" draggable="false"><svg id="calque" aria-hidden="true"></svg></div>
-<div class="ligne outils prof"><button data-outil="fleche">Flèche</button><button data-outil="cadre">Cadre</button><button data-outil="numero">Numéro</button><button data-outil="texte">Texte</button><input id="mot" aria-label="Texte à placer sur l’image" placeholder="Texte à placer" style="width:190px" hidden><span class="ligne" id="teintes" style="gap:2px"></span><button id="defaire">Annuler</button></div></div>
-<div class="champs"><div class="deux"><label>Titre<input id="titre" placeholder="Lieu ou type de paysage"></label><label id="binstant">Moment<input id="instant"></label></div>
-<label>1. Je vois<small>Décrire sans interpréter : premier plan, bâtiments, routes, espaces verts, habitants.</small><textarea id="decrire" placeholder="Au premier plan, je vois…"></textarea></label>
-<div class="grappe"><label>2. J’explique<small>Dire pourquoi, avec au moins une notion du chapitre.</small><textarea id="expliquer" placeholder="Ce paysage s’explique par…"></textarea></label><div class="ligne" id="notions" role="group" aria-label="Notions du chapitre"></div></div>
-<label>3. Je me demande<small>Critiquer : que ne montre-t-on pas ? Qui filme, et pour qui ?</small><textarea id="demander" placeholder="On ne voit pas…"></textarea></label><label id="ancien" hidden>Je relie au cours<textarea id="relier"></textarea></label>
+<div class="ligne outils prof"><button data-outil="fleche">Flèche</button><button data-outil="cadre">Cadre</button><button data-outil="numero">Numéro</button><button data-outil="texte">Texte</button><input id="mot" aria-label="Texte à placer sur l’image" placeholder="Texte à placer" style="width:190px" hidden><span class="ligne" id="teintes" style="gap:2px"></span><button id="defaire">Annuler</button></div>
+<div class="propre"><div class="deux"><label>Titre de cette image<input id="titre" placeholder="Lieu ou type de paysage"></label><label id="binstant">Moment<input id="instant"></label></div>
 <div class="ligne prof"><button id="avancer">← Placer avant</button><button id="reculer">Placer après →</button></div>
-<div class="ligne"><button id="revoir">Revoir ce moment</button><a class="bt" id="revoirYT" target="_blank" rel="noopener">Revoir sur YouTube</a><span class="prof"><button id="suppr">Supprimer</button></span><span class="ligne" id="sur" hidden>Supprimer cette capture ?<button id="oui">Supprimer</button><button id="non">Garder</button></span></div></div></section>
+<div class="ligne"><button id="revoir">Revoir ce moment</button><a class="bt" id="revoirYT" target="_blank" rel="noopener">Revoir sur YouTube</a><span class="prof"><button id="suppr">Supprimer</button></span><span class="ligne" id="sur" hidden>Supprimer cette capture ?<button id="oui">Supprimer</button><button id="non">Garder</button></span></div></div></div>
+<div class="champs"><div><h3>Ma synthèse</h3><p class="note">Un seul cadre pour toutes les images de la frise.</p></div>
+<label>1. Je vois<small>Décrire l’ensemble des images, sans interpréter : bâtiments, routes, espaces verts, habitants.</small><textarea id="decrire" placeholder="Sur ces images, je vois…"></textarea></label>
+<div class="grappe"><label>2. J’explique<small>Dire pourquoi ces paysages sont différents, avec au moins une notion du chapitre.</small><textarea id="expliquer" placeholder="Ces paysages s’expliquent par…"></textarea></label><div class="ligne" id="notions" role="group" aria-label="Notions du chapitre"></div></div>
+<label>3. Je me demande<small>Critiquer : que ne montrent pas ces images ? Qui les a prises, et pour qui ?</small><textarea id="demander" placeholder="On ne voit pas…"></textarea></label><label id="ancien" hidden>Je relie au cours<textarea id="relier"></textarea></label>
+</div></section>
 <section id="bilan" hidden><h3>Conclusion et fiche</h3><div class="bil"><label>Noms ou groupe<input id="groupe" placeholder="Groupe 1"></label><label>Ma conclusion : ma réponse à la consigne<textarea id="conclusion" placeholder="Ces images montrent que…"></textarea></label></div>
 <div class="ligne"><button class="go" id="imprimer">Imprimer la fiche ou l’enregistrer en PDF</button><span id="manque"></span></div></section><div class="suite"><a href="#atlas">Continuer : 3. Atlas 3D de Mexico</a></div></main>
 <article id="fiche"></article>
 <div id="proj" role="dialog" aria-modal="true" aria-label="Projection de la frise" hidden><div class="img"><div class="cadre" id="pcadre"><img id="pimg" alt=""><svg id="pcalque" aria-hidden="true"></svg></div></div><aside><div id="ptexte" style="display:grid;gap:16px"></div><div class="ligne"><button id="pprec">Précédente</button><button id="psuiv">Suivante</button><span id="pnum"></span><button id="pferme">Fermer</button></div></aside></div>
 <script src="local.js"></script><script type="module">
 import{courbe}from'./fig-courbe.js';import{planisphere}from'./fig-planisphere.js';import{repartition}from'./fig-repartition.js';import{bascule}from'./fig-bascule.js';
-import{rues}from'./rues.js?v=5';import{atelier,source}from'./atelier.js?v=5';
+import{rues}from'./rues.js?v=6';import{atelier,source}from'./atelier.js?v=6';
 import{ANNEES,REGIONS,MONDE,PALMARES}from'./donnees.js';import{NOMS,nb}from'./outils.js';
 const $=i=>document.getElementById(i);
 const K=Object.keys(NOMS);$('tb').innerHTML='<tr><th>Année</th>'+K.map(k=>`<th>${NOMS[k]}</th>`).join('')+'<th>Monde urbain</th><th>Monde total</th></tr>'+ANNEES.map((a,i)=>`<tr><td>${a}</td>${K.map(k=>`<td>${nb(REGIONS[k].u[i])}</td>`).join('')}<td>${nb(MONDE.u[i])}</td><td>${nb(MONDE.t[i])}</td></tr>`).join('');
